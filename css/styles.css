@@ -547,7 +547,6 @@ html[dir="rtl"] .text-link .icon, html[dir="rtl"] .hero-secondary .icon { transf
 /* Keep the Windows download buttons vertically centered below the divider. */
 @media (max-width: 640px) {
   .download-grid { align-items: stretch; }
-  .download-grid__item { height: 100%; }
   #windows { align-self: stretch; }
   #windows .download-grid__actions {
     flex: 1 1 auto;
