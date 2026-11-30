@@ -1,5 +1,6 @@
 import "./common.js";
 import { initNetworkGlobe } from "./globe.js";
+import { playTypewriter } from "./typewriter.js";
 import { detectSupportedPlatform } from "./platform.js";
 import { detectLocale, setDocumentMeta } from "./i18n.js";
 
@@ -185,6 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const value = copy[element.dataset.homeCopy];
     if (typeof value === "string") element.textContent = value;
   });
+  playTypewriter(document.querySelectorAll("#hero-title > span[data-home-copy]"));
   initDownloadButton(copy);
   initFaq();
   initEdgeDrift();
