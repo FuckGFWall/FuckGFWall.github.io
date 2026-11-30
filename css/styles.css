@@ -100,6 +100,23 @@ h3 { letter-spacing: -.025em; }
 .hero-copy h1 { font-size: clamp(44px, 4.9vw, 66px); font-weight: 600; letter-spacing: -.055em; line-height: 1.22; margin-bottom: 24px; }
 .hero-copy h1 > span { display: block; }
 .hero-title-accent { color: #8e2f09; }
+
+/* Typewriter headings */
+.hero-copy h1 > .typewriter-target { min-height: 1.22em; }
+.hero .section__title.typewriter-target { min-height: 1.35em; }
+.typewriter-caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: .84em;
+  margin-inline-start: .08em;
+  background: currentColor;
+  vertical-align: -.06em;
+  animation: typewriter-caret-blink .8s steps(1, end) infinite;
+}
+@keyframes typewriter-caret-blink {
+  50% { opacity: 0; }
+}
 .hero-description { color: #65351c; max-width: 400px; font-size: 15px; line-height: 1.95; margin-bottom: 28px; }
 .portal-hero .primary-button--accent { background: #f8802c; color: #49220f; border-color: #b94c12; }
 .portal-hero .primary-button--accent:hover { background: #ff9b4d; }
@@ -527,9 +544,15 @@ html[dir="rtl"] .text-link .icon, html[dir="rtl"] .hero-secondary .icon { transf
   .download-glow { display: none; }
 }
 
-/* Keep the mobile download cards' action areas compact and content-sized. */
+/* Keep the Windows download buttons vertically centered below the divider. */
 @media (max-width: 640px) {
-  .download-grid { align-items: start; }
-  #windows .download-grid__actions { flex: 0 0 auto; padding-top: 6px; }
+  .download-grid { align-items: stretch; }
+  .download-grid__item { height: 100%; }
+  #windows { align-self: stretch; }
+  #windows .download-grid__actions {
+    flex: 1 1 auto;
+    align-content: center;
+    padding-top: 0;
+  }
   #windows .download-grid__action { padding-block: 4px; }
 }
