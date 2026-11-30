@@ -1,6 +1,7 @@
 import "./common.js";
 import { detectLocale, getMessages, setDocumentMeta } from "./i18n.js";
 import { detectSupportedPlatform } from "./platform.js";
+import { playTypewriter } from "./typewriter.js";
 
 const DOWNLOAD_DETAILS = {
   zh: {
@@ -104,7 +105,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const heroTitle = document.querySelector(".hero .section__title");
   const heroNote = document.querySelector(".hero .note");
   if (heroImage) heroImage.alt = download.hero.iconAlt;
-  if (heroTitle) heroTitle.textContent = download.hero.title;
+  if (heroTitle) {
+    heroTitle.textContent = download.hero.title;
+    playTypewriter([heroTitle]);
+  }
   if (heroNote) heroNote.textContent = download.hero.note;
   const labels = document.querySelectorAll(".download-grid__label");
   if (labels[0]) labels[0].textContent = download.items.ios;
