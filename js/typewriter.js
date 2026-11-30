@@ -8,7 +8,7 @@ export function playTypewriter(elements, { characterDelay = 68, segmentDelay = 1
 
   targets.forEach((element) => {
     element.textContent = "";
-    element.setAttribute("aria-hidden", "true");
+    if (element !== heading) element.setAttribute("aria-hidden", "true");
     element.classList.add("typewriter-target");
   });
 
