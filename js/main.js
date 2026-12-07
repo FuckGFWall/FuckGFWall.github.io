@@ -93,7 +93,7 @@ const COPY = {
 
 const TESTFLIGHT_URL = "https://testflight.apple.com/join/YBg8gqaQ";
 const DOWNLOAD_LINKS = {
-  android: { href: "https://download.itmanager.top/TrashVPN-1.0.0-Android-1d05c2c614c4.apk", download: "TrashVPN.apk", name: "Android" },
+  android: { href: "https://download.itmanager.top/TrashVPN-1.0.1-Android-233fa402b7f4.apk", download: "TrashVPN.apk", name: "Android" },
   windows: { href: "https://download.itmanager.top/TrashVPN-1.0.0-Windows-x64-44813e1-Signed-Setup.exe", name: "Windows" },
   ios: { href: TESTFLIGHT_URL, name: "iOS" },
   macos: { href: TESTFLIGHT_URL, name: "macOS" },
