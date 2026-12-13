@@ -44,7 +44,7 @@ function buildLanguageSwitcher() {
 
 function buildHeader() {
   const { common } = getMessages();
-  const copy = getSharedCopy();
+  const github = SOCIAL_LINKS.find((link) => link.label === "GitHub");
   const routes = [
     { page: "home", href: "index.html", label: common.nav.home },
     { page: "download", href: "download.html", label: common.nav.download },
@@ -59,7 +59,7 @@ function buildHeader() {
         return `<li><a class="site-nav__link${active ? " is-active" : ""}" href="${route.href}"${active ? ' aria-current="page"' : ""}>${route.label}</a></li>`;
       }).join("")}</ul></nav>
       ${buildLanguageSwitcher()}
-      <a class="primary-button header-download" href="download.html"><span>${copy.download}</span><svg class="icon" aria-hidden="true"><use href="assests/icons.svg#arrow-up"></use></svg></a>
+      <a class="social-link header-github" href="${github.href}" target="_blank" rel="${SOCIAL_REL}" aria-label="${github.label}" title="${github.label}" style="width:38px;height:38px;color:inherit;border-color:transparent;">${github.icon.replace("<svg ", '<svg style="width:24px;height:24px" ')}</a>
     </div></div></div>
   </div>`;
 }
