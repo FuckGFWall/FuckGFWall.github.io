@@ -544,14 +544,17 @@ html[dir="rtl"] .text-link .icon, html[dir="rtl"] .hero-secondary .icon { transf
   .download-glow { display: none; }
 }
 
-/* Keep the Windows download buttons vertically centered below the divider. */
+/* Center the button row across the entire area from divider to card bottom. */
+#windows .download-grid__actions {
+  flex: 1 1 auto;
+  align-content: center;
+  padding-block: 15px;
+  margin-bottom: -28px;
+}
 @media (max-width: 640px) {
-  .download-grid { align-items: stretch; }
-  #windows { align-self: stretch; }
   #windows .download-grid__actions {
-    flex: 1 1 auto;
-    align-content: center;
-    padding-top: 0;
+    padding-block: 4px;
+    margin-bottom: -20px;
   }
   #windows .download-grid__action { padding-block: 4px; }
 }
