@@ -31,7 +31,7 @@ const COPY = {
     faqQuestion2: "为什么连接速度或可用性会变化？", faqAnswer2: "节点状态会受本地网络、线路拥堵、节点负载和地理位置影响。共享账户资源也有限额，详情可查看帮助中心。",
     faqQuestion3: "在哪里查看隐私和开源信息？", faqAnswer3: "下载中心提供 Android 与 iOS 客户端的隐私政策和开源许可证入口；页脚可查看网站自身的政策条款。",
     closingTitle: "下一次探索，从这里开始。", closingButton: "获取 TrashVPN",
-    download: "免费下载", downloadFor: "下载 {platform} 版",
+    download: "免费下载", downloadInstaller: "下载", joinBeta: "参与测试",
   },
   en: {
     metaTitle: "TrashVPN · A simpler connection",
@@ -59,7 +59,7 @@ const COPY = {
     faqQuestion2: "Why can speed or availability change?", faqAnswer2: "Local networks, route congestion, node load and location can affect your connection. Shared accounts also have quotas. See the help center for details.",
     faqQuestion3: "Where are the privacy and open-source notices?", faqAnswer3: "The download center links to Android and iOS privacy policies and open-source licenses. Website policies are linked in the footer.",
     closingTitle: "Your next discovery starts here.", closingButton: "Get TrashVPN",
-    download: "Download free", downloadFor: "Get it for {platform}",
+    download: "Download free", downloadInstaller: "Download", joinBeta: "Join the beta",
   },
   fa: {
     metaTitle: "TrashVPN · ارتباطی ساده‌تر",
@@ -87,30 +87,44 @@ const COPY = {
     faqQuestion2: "چرا سرعت یا دسترس‌پذیری تغییر می‌کند؟", faqAnswer2: "شبکه محلی، شلوغی مسیر، بار نود و موقعیت روی اتصال اثر دارند. حساب‌های مشترک هم سهمیه دارند. برای جزئیات، مرکز راهنما را ببینید.",
     faqQuestion3: "اطلاعیه‌های حریم خصوصی و متن‌باز کجاست؟", faqAnswer3: "مرکز دانلود به سیاست‌های حریم خصوصی و مجوزهای متن‌باز Android و iOS پیوند دارد. سیاست‌های وب‌سایت در پاورقی هستند.",
     closingTitle: "کشف بعدی شما از اینجا شروع می‌شود.", closingButton: "دریافت TrashVPN",
-    download: "دانلود رایگان", downloadFor: "دریافت برای {platform}",
+    download: "دانلود رایگان", downloadInstaller: "دانلود", joinBeta: "شرکت در نسخهٔ آزمایشی",
   },
 };
 
 const TESTFLIGHT_URL = "https://testflight.apple.com/join/YBg8gqaQ";
 const DOWNLOAD_LINKS = {
-  android: { href: "https://download.itmanager.top/TrashVPN-1.0.1-Android-233fa402b7f4.apk", download: "TrashVPN.apk", name: "Android" },
-  windows: { href: "https://download.itmanager.top/TrashVPN-1.0.0-Windows-x64-44813e1-Signed-Setup.exe", name: "Windows" },
+  android: { href: "https://download.itmanager.top/TrashVPN-1.0.1-Android-233fa402b7f4.apk", download: "TrashVPN.apk", name: "Android", format: "APK" },
+  windows: { href: "https://download.itmanager.top/TrashVPN-1.0.0-Windows-x64-44813e1-Signed-Setup.exe", name: "Windows", format: "X64" },
   ios: { href: TESTFLIGHT_URL, name: "iOS" },
   macos: { href: TESTFLIGHT_URL, name: "macOS" },
 };
 
 function initDownloadButton(copy) {
   const button = document.querySelector("[data-download-button]");
-  const label = button?.querySelector("[data-download-label]");
-  if (!(button instanceof HTMLAnchorElement) || !label) return;
-  const target = DOWNLOAD_LINKS[detectSupportedPlatform()];
-  if (!target) {
-    button.href = button.dataset.defaultHref || "download.html";
-    label.textContent = copy.download;
-    return;
-  }
+  if (!(button instanceof HTMLAnchorElement)) return;
+  const label = button.querySelector("[data-download-label]");
+  label.textContent = copy.download;
+
+  const platform = detectSupportedPlatform();
+  const target = DOWNLOAD_LINKS[platform];
+  if (!target) return;
+
+  const isBeta = platform === "ios" || platform === "macos";
+  const badge = isBeta ? "testflight" : platform;
+  button.dataset.downloadBadge = badge;
   button.href = target.href;
-  label.textContent = copy.downloadFor.replace("{platform}", target.name);
+  label.textContent = isBeta ? "TestFlight" : target.name;
+  label.lang = "en";
+  if (isBeta) {
+    const invite = button.querySelector("[data-download-invite]");
+    invite.textContent = `${copy.joinBeta} · `;
+    invite.hidden = false;
+  } else {
+    button.setAttribute("aria-label", `${copy.downloadInstaller} ${target.name} · ${target.format}`);
+  }
+  button.querySelector("[data-download-detail]").textContent = target.format || target.name;
+  button.querySelector("[data-download-caption]").hidden = false;
+  button.querySelector(".hero-download__mark use").setAttribute("href", `assests/icons.svg#${badge}`);
   if (target.download) button.setAttribute("download", target.download);
 }
 

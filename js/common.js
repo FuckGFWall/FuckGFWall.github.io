@@ -58,8 +58,10 @@ function buildHeader() {
         const active = route.page === document.body.dataset.page;
         return `<li><a class="site-nav__link${active ? " is-active" : ""}" href="${route.href}"${active ? ' aria-current="page"' : ""}>${route.label}</a></li>`;
       }).join("")}</ul></nav>
-      ${buildLanguageSwitcher()}
-      <a class="social-link header-github" href="${github.href}" target="_blank" rel="${SOCIAL_REL}" aria-label="${github.label}" title="${github.label}" style="width:38px;height:38px;color:inherit;border-color:transparent;">${github.icon.replace("<svg ", '<svg style="width:24px;height:24px" ')}</a>
+      <div class="site-header__utilities">
+        ${buildLanguageSwitcher()}
+        <a class="header-github" href="${github.href}" target="_blank" rel="${SOCIAL_REL}" aria-label="${github.label}" title="${github.label}">${github.icon}</a>
+      </div>
     </div></div></div>
   </div>`;
 }
