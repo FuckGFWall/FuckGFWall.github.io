@@ -2,15 +2,6 @@
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
   <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></symbol>
-  <symbol id="testflight" viewBox="0 0 24 24">
-    <g fill="currentColor" stroke="none">
-      <path d="M11.1 11.2C9 9.7 8.8 6.9 9.9 4.3c.5-1.2 2-1 2.2.2.3 2.4 1 3.5 2.4 4.6l-1.6 2.4Z"/>
-      <path transform="rotate(120 12 12)" d="M11.1 11.2C9 9.7 8.8 6.9 9.9 4.3c.5-1.2 2-1 2.2.2.3 2.4 1 3.5 2.4 4.6l-1.6 2.4Z"/>
-      <path transform="rotate(240 12 12)" d="M11.1 11.2C9 9.7 8.8 6.9 9.9 4.3c.5-1.2 2-1 2.2.2.3 2.4 1 3.5 2.4 4.6l-1.6 2.4Z"/>
-    </g>
-    <circle cx="12" cy="12" r="9.8" stroke="currentColor" stroke-opacity=".55" stroke-width=".75"/>
-    <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
-  </symbol>
   <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5c4 2 10 2 14 0M5 17.5c4-2 10-2 14 0"/></symbol>
   <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.8-9.9A6.5 6.5 0 0 1 19 10a4 4 0 0 1-1 8H7Z"/></symbol>
   <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-5L3 8m0-5v5h5M4 14a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/></symbol>

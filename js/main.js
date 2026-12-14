@@ -115,16 +115,22 @@ function initDownloadButton(copy) {
   button.href = target.href;
   label.textContent = isBeta ? "TestFlight" : target.name;
   label.lang = "en";
+  const mark = button.querySelector(".hero-download__mark");
   if (isBeta) {
     const invite = button.querySelector("[data-download-invite]");
     invite.textContent = `${copy.joinBeta} · `;
     invite.hidden = false;
+    // Original artwork from Apple's TestFlight App Store listing (id899247664).
+    const icon = new Image(34, 34);
+    icon.alt = "";
+    icon.src = "assests/testflight-app-icon.webp";
+    mark.replaceChildren(icon);
   } else {
     button.setAttribute("aria-label", `${copy.downloadInstaller} ${target.name} · ${target.format}`);
+    mark.querySelector("use").setAttribute("href", `assests/icons.svg#${badge}`);
   }
   button.querySelector("[data-download-detail]").textContent = target.format || target.name;
   button.querySelector("[data-download-caption]").hidden = false;
-  button.querySelector(".hero-download__mark use").setAttribute("href", `assests/icons.svg#${badge}`);
   if (target.download) button.setAttribute("download", target.download);
 }
 

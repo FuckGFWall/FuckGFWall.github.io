@@ -131,11 +131,8 @@ h3 { letter-spacing: -.025em; }
 .hero-download[data-download-badge] { min-width: 162px; padding-inline-start: 9px; border: 0; }
 .hero-download[data-download-badge] .hero-download__mark { width: 34px; border-radius: 8px; background: #49220f14; }
 .hero-download[data-download-badge] .hero-download__label { font-size: 17px; }
-.hero-download[data-download-badge="testflight"] { background: #17181c; border: 1px solid #45484f; color: #ffffff; box-shadow: 0 2px 5px #76390e16; }
-.hero-download[data-download-badge="testflight"]:hover { background: #2b2e36; border-color: #5d6370; box-shadow: 0 4px 12px #76390e26; }
-.hero-download[data-download-badge="testflight"] .hero-download__caption { order: -1; color: #e5e9f0; }
-.hero-download[data-download-badge="testflight"] .hero-download__mark { background: linear-gradient(155deg, #50acfc, #125aca); color: #ffffff; }
-.hero-download[data-download-badge="testflight"] .icon { width: 26px; height: 26px; }
+.hero-download[data-download-badge="testflight"] .hero-download__caption { order: -1; }
+.hero-download[data-download-badge="testflight"] .hero-download__mark { background: none; }
 .hero-secondary { display: inline-flex; align-items: center; gap: 12px; font-size: 13px; color: #613016; transition: color var(--transition-base); }
 .hero-secondary:hover { color: #8e2f09; }
 .hero-secondary .icon { width: 17px; height: 17px; }
