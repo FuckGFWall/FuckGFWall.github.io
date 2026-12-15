@@ -102,6 +102,15 @@ h3 { letter-spacing: -.025em; }
     linear-gradient(115deg, #ffe4c9, #ffc484 70%, #ff9948);
 }
 
+.portal-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(105px, 14vw, 210px);
+  background: linear-gradient(to bottom, #fff0, #ffffff40 34%, #ffffffc7 77%, #fff);
+  pointer-events: none;
+}
+
 /* Christmas decorations */
 .site-header .site-logo { position: relative; }
 .site-header .site-logo::after {
@@ -425,7 +434,8 @@ h3 { letter-spacing: -.025em; }
   overflow: hidden;
   padding: clamp(44px, 5vw, 74px) 0;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 125%, #fffdfb 18%, transparent 80%),
+  background: linear-gradient(to bottom, transparent 45%, #fffdfb66 72%, #fffdfb),
+    radial-gradient(ellipse at 50% 125%, #fffdfb 18%, transparent 80%),
     linear-gradient(110deg, #ffc489, #fff1de 46%, #ffb576);
 }
 .help-hero::before, .help-hero::after {

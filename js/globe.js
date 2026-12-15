@@ -1,13 +1,13 @@
 import { LAND_ROWS } from "./globe-land.js";
 
-// Only rasterize the upper-left quadrant plus room for the atmosphere and arcs.
+// Only rasterize the upper-left quadrant plus room for the raised routes.
 const SIZE = 270;
 const CENTER = 254;
 const RADIUS = 216;
 const FULL_TURN = Math.PI * 2;
 const TO_RADIANS = Math.PI / 180;
 const ROTATION_MS = 108000;
-const INITIAL_LONGITUDE = 59;
+const INITIAL_LONGITUDE = 39;
 const ENTRANCE_MS = 1900;
 const VIEW_LATITUDE = 18 * TO_RADIANS;
 const VIEW_TILT = -12 * TO_RADIANS;
@@ -18,6 +18,13 @@ const TILT_COS = Math.cos(VIEW_TILT);
 
 // Representative locations and routes for the illustration.
 const LOCATIONS = {
+  ANC: [-149.90, 61.22],
+  HNL: [-157.86, 21.31],
+  ORD: [-87.90, 41.98],
+  YHZ: [-63.57, 44.65],
+  KEF: [-22.60, 63.99],
+  VVO: [131.89, 43.12],
+  OVB: [82.93, 55.03],
   SEA: [-122.33, 47.61],
   SFO: [-122.42, 37.77],
   DFW: [-96.80, 32.78],
@@ -47,16 +54,19 @@ const LOCATIONS = {
   AKL: [174.76, -36.85],
 };
 const LINKS = [
-  ["SEA", "IAD"], ["SFO", "DFW"], ["SFO", "NRT"], ["DFW", "MEX"],
+  ["NRT", "HNL"], ["HNL", "SFO"], ["VVO", "ANC"], ["ANC", "SEA"],
+  ["SFO", "ORD"], ["ORD", "YHZ"], ["YHZ", "MAD"], ["YHZ", "KEF"],
+  ["KEF", "LHR"], ["KEF", "ARN"], ["ARN", "OVB"], ["OVB", "VVO"],
+  ["OVB", "DEL"], ["VVO", "NRT"], ["SFO", "DFW"], ["SFO", "NRT"], ["DFW", "MEX"],
   ["IAD", "LHR"], ["IAD", "MIA"], ["MIA", "BOG"], ["MIA", "GRU"],
   ["BOG", "SCL"], ["GRU", "EZE"], ["GRU", "CPT"], ["CPT", "NBO"],
   ["LHR", "MAD"], ["LHR", "FRA"], ["LHR", "ARN"], ["MAD", "LOS"],
   ["FRA", "IST"], ["IST", "DXB"], ["NBO", "DXB"], ["DXB", "BOM"],
   ["BOM", "DEL"], ["BOM", "SIN"], ["SIN", "HKG"], ["SIN", "SYD"],
-  ["LHR", "DXB"], ["FRA", "DEL"], ["ARN", "ICN"], ["IST", "BOM"],
+  ["LHR", "DXB"], ["FRA", "DEL"], ["IST", "BOM"],
   ["HKG", "NRT"], ["ICN", "NRT"], ["SYD", "AKL"],
 ];
-const LAND_COLORS = ["#ffdb9466", "#ffe4a999", "#ffe7b4c7", "#ffe7bbeb", "#ffedcd"];
+const DOT_SPACING = 0.75;
 
 function toSphere([longitude, latitude]) {
   const lon = longitude * TO_RADIANS;
@@ -68,7 +78,7 @@ function toSphere([longitude, latitude]) {
 function makeRoute(start, end, index) {
   const dot = start[0] * end[0] + start[1] * end[1] + start[2] * end[2];
   const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
-  const arcHeight = 0.04 + angle * 0.10;
+  const arcHeight = Math.min(0.14, angle * 0.19);
   const arcSteps = 48;
   const sinAngle = Math.sin(angle);
   // Great-circle interpolation keeps each line attached to both endpoints.
@@ -79,15 +89,16 @@ function makeRoute(start, end, index) {
     const elevation = 1 + Math.sin(t * Math.PI) * arcHeight;
     return start.map((component, axis) => (component * from + end[axis] * to) * elevation);
   });
-  return { points, duration: 2600 + angle * 2100, phase: (index * 0.37) % 1 };
+  return { points, duration: 2100 + angle * 1600, phase: (index * 0.37) % 1 };
 }
 
 // Space the dots evenly around each parallel as it narrows toward the poles.
 const land = [];
 for (const [latitude, ...bounds] of LAND_ROWS) {
-  const spacing = 360 / Math.round(360 * Math.cos(latitude * TO_RADIANS));
+  const spacing = 360 / Math.round(360 / DOT_SPACING * Math.cos(latitude * TO_RADIANS));
+  const offset = (latitude / DOT_SPACING) % 2 ? 0.5 : 0;
   for (let i = 0; i < bounds.length; i += 2) {
-    const first = Math.ceil(bounds[i] / spacing);
+    const first = Math.ceil(bounds[i] / spacing - offset) + offset;
     for (let column = first; column * spacing < bounds[i + 1]; column++) {
       land.push(toSphere([column * spacing, latitude]));
     }
@@ -105,26 +116,23 @@ const grid = [
 ];
 
 function paintBackdrop(context) {
-  const surface = context.createRadialGradient(CENTER, CENTER, 0, CENTER, CENTER, CENTER);
-  surface.addColorStop(0, "#46151c");
-  surface.addColorStop(0.45, "#842517");
-  surface.addColorStop(0.72, "#e5581c");
-  surface.addColorStop(0.815, "#ff993d");
-  surface.addColorStop(0.844, "#ffe691");
-  surface.addColorStop(RADIUS / CENTER, "#fffbe0");
-  surface.addColorStop(0.855, "#fff7cbad");
-  surface.addColorStop(0.89, "#ffb63950");
-  surface.addColorStop(1, "#ff8a2100");
+  const surface = context.createRadialGradient(125, 104, 8, 165, 145, 225);
+  surface.addColorStop(0, "#fffdfa");
+  surface.addColorStop(0.45, "#fff2df");
+  surface.addColorStop(1, "#ffb975");
   context.fillStyle = surface;
-  context.fillRect(0, 0, SIZE, SIZE);
+  context.beginPath();
+  context.arc(CENTER, CENTER, RADIUS, 0, FULL_TURN);
+  context.fill();
 }
 
 function createRenderer(canvas, context, backdrop, backdropContext) {
   let longitudeSin = 0;
   let longitudeCos = 1;
   // Reuse projection buffers throughout the frame.
-  const screen = { x: 0, y: 0, depth: 0, outside: false };
-  const pulsePoint = [0, 0, 0];
+  const screen = { x: 0, y: 0, depth: 0 };
+  let landColor;
+  let strokeScale = 1;
 
   function project([x, y, z]) {
     const horizontal = x * longitudeCos - z * longitudeSin;
@@ -133,14 +141,13 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
     screen.depth = y * VIEW_SIN + forward * VIEW_COS;
     screen.x = CENTER + RADIUS * (horizontal * TILT_COS - vertical * TILT_SIN);
     screen.y = CENTER - RADIUS * (horizontal * TILT_SIN + vertical * TILT_COS);
-    screen.outside = horizontal * horizontal + vertical * vertical > 1;
   }
 
-  function strokePath(points, raised = false) {
+  function strokePath(points) {
     let penDown = false;
     for (const point of points) {
       project(point);
-      if (screen.depth > 0 || (raised && screen.outside)) {
+      if (screen.depth > 0) {
         if (penDown) context.lineTo(screen.x, screen.y);
         else context.moveTo(screen.x, screen.y);
         penDown = true;
@@ -152,19 +159,16 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
   }
 
   function drawLand() {
-    const paths = LAND_COLORS.map(() => new Path2D());
+    const dots = new Path2D();
     for (const point of land) {
       project(point);
-      if (screen.depth <= 0.015 || screen.x > SIZE + 1 || screen.y > SIZE + 1) continue;
-      const shade = Math.min(paths.length - 1, Math.floor(screen.depth * paths.length));
-      const dotRadius = 0.39 + screen.depth * 0.32;
-      paths[shade].moveTo(screen.x + dotRadius, screen.y);
-      paths[shade].arc(screen.x, screen.y, dotRadius, 0, FULL_TURN);
+      if (screen.depth <= 0.025 || screen.x > SIZE + 1 || screen.y > SIZE + 1) continue;
+      const radius = 0.18 + screen.depth * 0.42;
+      dots.moveTo(screen.x + radius, screen.y);
+      dots.arc(screen.x, screen.y, radius, 0, FULL_TURN);
     }
-    paths.forEach((path, index) => {
-      context.fillStyle = LAND_COLORS[index];
-      context.fill(path);
-    });
+    context.fillStyle = landColor;
+    context.fill(dots);
   }
 
   function circle(x, y, radius, color) {
@@ -174,51 +178,69 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
     context.fill();
   }
 
-  function drawSignal(route, time) {
-    const travel = (time / route.duration + route.phase) % 1;
-    const step = travel * (route.points.length - 1);
-    const segment = Math.floor(step);
-    const blend = step - segment;
-    const start = route.points[segment];
-    const end = route.points[segment + 1];
-    for (let axis = 0; axis < 3; axis++) {
-      pulsePoint[axis] = start[axis] + (end[axis] - start[axis]) * blend;
-    }
-    project(pulsePoint);
-    if (screen.depth <= 0 && !screen.outside) return;
+  function drawRoute({ points, duration, phase }, time) {
+    project(points[0]);
+    const startDepth = screen.depth;
+    project(points[points.length - 1]);
+    // Fade the whole route at the horizon to avoid detached arcs behind the globe.
+    const visibility = Math.min(1, startDepth * 6, screen.depth * 6);
+    if (visibility <= 0) return;
 
-    const opacity = Math.min(1, travel * 12, (1 - travel) * 12);
-    const { x, y } = screen;
-    context.strokeStyle = "#ffc78e";
-    context.globalAlpha = opacity * 0.8;
-    context.lineWidth = 0.78;
+    context.globalAlpha = visibility;
+    context.strokeStyle = "#af431580";
+    context.lineWidth = 0.43 * strokeScale;
+    context.beginPath();
+    strokePath(points);
+    context.stroke();
+
+    // Move both ends continuously between samples, with a short pause between passes.
+    const progress = ((time / duration + phase) % 1) * 1.5;
+    const trailLength = 0.26;
+    const last = points.length - 1;
+    const head = Math.min(1, progress) * last;
+    const tail = Math.max(0, progress - trailLength) * last;
+    if (tail >= head) return;
+
+    projectSample(points, tail);
+    const x = screen.x;
+    const y = screen.y;
     context.beginPath();
     context.moveTo(x, y);
-    for (let i = segment; i >= Math.max(0, segment - 3); i--) {
-      project(route.points[i]);
-      if (screen.depth <= 0 && !screen.outside) break;
+    for (let i = Math.floor(tail) + 1; i < head; i++) {
+      project(points[i]);
       context.lineTo(screen.x, screen.y);
     }
+    projectSample(points, head);
+    context.lineTo(screen.x, screen.y);
+    const beam = context.createLinearGradient(x, y, screen.x, screen.y);
+    beam.addColorStop(0, "#ff8a1c00");
+    beam.addColorStop(0.6, "#ff8d18");
+    beam.addColorStop(1, "#ab3207");
+    context.strokeStyle = beam;
+    context.lineWidth = 0.94 * strokeScale;
     context.stroke();
-    context.globalAlpha = opacity * 0.17;
-    circle(x, y, 5.3, "#ff9f54");
-    context.globalAlpha = opacity;
-    circle(x, y, 1.85, "#fff2d9");
+    const fade = Math.min(1, progress * 14, (1 + trailLength - progress) * 14);
+    context.globalAlpha = visibility * fade;
+    circle(screen.x, screen.y, 1.2 * strokeScale, "#c33c04");
+    circle(screen.x, screen.y, 0.62 * strokeScale, "#fff6d9");
   }
 
-  function drawSite(point, index, time) {
-    project(point);
-    if (screen.depth <= 0.015) return;
+  function projectSample(points, step) {
+    const index = Math.min(Math.floor(step), points.length - 2);
+    const fraction = step - index;
+    project(points[index]);
+    const { x, y } = screen;
+    project(points[index + 1]);
+    screen.x = x + (screen.x - x) * fraction;
+    screen.y = y + (screen.y - y) * fraction;
+  }
 
-    const { x, y, depth } = screen;
-    const visibility = Math.min(1, depth * 5);
-    const phase = (time / (2900 + (index % 5) * 270) + index * 0.41) % 1;
-    const intensity = ((1 - Math.cos(phase * FULL_TURN)) / 2) ** 3;
-    context.globalAlpha = visibility * (0.10 + intensity * 0.16);
-    circle(x, y, 5.4 + intensity * 3.2, "#ff8b3c");
-    context.globalAlpha = visibility * (0.62 + intensity * 0.38);
-    circle(x, y, 2 + intensity * 1.25, "#ffab63");
-    circle(x, y, 0.9 + intensity * 0.45, "#fff1d9");
+  function drawSite(point) {
+    project(point);
+    if (screen.depth <= 0) return;
+    context.globalAlpha = Math.min(1, screen.depth * 6);
+    circle(screen.x, screen.y, 2.65, "#fffaf3");
+    circle(screen.x, screen.y, 1.85, "#ba400e");
   }
 
   function render(time, entrance) {
@@ -230,27 +252,21 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
     context.globalAlpha = 1;
     context.clearRect(0, 0, SIZE, SIZE);
     context.drawImage(backdrop, 0, 0, SIZE, SIZE);
-    context.strokeStyle = "#ffcf9138";
+    context.strokeStyle = "#c3612926";
     context.lineWidth = 0.26;
     context.beginPath();
     grid.forEach((line) => strokePath(line));
     context.stroke();
     drawLand();
 
-    context.strokeStyle = "#fff0b9";
-    context.globalAlpha = 0.5;
-    context.lineWidth = 0.46;
-    context.beginPath();
-    routes.forEach(({ points }) => strokePath(points, true));
-    context.stroke();
-
-    routes.forEach((route) => drawSignal(route, time));
-    sitePoints.forEach((point, index) => drawSite(point, index, time));
+    routes.forEach((route) => drawRoute(route, time));
+    sitePoints.forEach(drawSite);
   }
 
   return {
     render,
     resize(width) {
+      strokeScale = Math.max(1, 640 / width);
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       const pixels = Math.min(1800, Math.max(1, Math.round(width * pixelRatio)));
       canvas.width = canvas.height = backdrop.width = backdrop.height = pixels;
@@ -260,6 +276,10 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
       context.lineCap = "round";
       context.lineJoin = "round";
       paintBackdrop(backdropContext);
+      landColor = context.createRadialGradient(CENTER, CENTER, 0, CENTER, CENTER, RADIUS);
+      landColor.addColorStop(0, "#ec5b14");
+      landColor.addColorStop(0.8, "#fc8537");
+      landColor.addColorStop(1, "#ffb569");
     },
   };
 }
@@ -280,10 +300,10 @@ export function initNetworkGlobe() {
   let visible = !("IntersectionObserver" in window);
   let frame = null;
   let previousTime = null;
-  let elapsed = 0;
+  let elapsed = reducedMotion.matches ? ENTRANCE_MS : 0;
 
   function draw() {
-    const entrance = reducedMotion.matches ? 1 : Math.min(1, elapsed / ENTRANCE_MS);
+    const entrance = Math.min(1, elapsed / ENTRANCE_MS);
     renderer.render(elapsed, entrance);
   }
 
