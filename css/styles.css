@@ -96,6 +96,53 @@ h3 { letter-spacing: -.025em; }
 .portal-hero { background: linear-gradient(125deg, #ffdfbc, #ffbc7f 58%, #f79044); color: #49220f; overflow: clip; isolation: isolate; position: relative; }
 .portal-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(#963c1114 1px, transparent 1px), linear-gradient(90deg, #963c1114 1px, transparent 1px); background-size: 72px 72px; mask-image: linear-gradient(90deg, transparent, #000000 85%); pointer-events: none; }
 .portal-hero::after { content: ""; position: absolute; inset: auto 0 0; height: clamp(72px, 8.5vw, 128px); z-index: -1; background: linear-gradient(#fff0, #fff4 38%, #fffc 76%, #fff); pointer-events: none; }
+
+/* Christmas decorations */
+[data-page="home"] .site-header .site-logo { position: relative; }
+[data-page="home"] .site-header .site-logo::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -8px;
+  top: -6px;
+  width: 33px;
+  height: 25px;
+  background: url("../assests/santa-hat.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.christmas-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("../assests/christmas-lights.svg") center top / 360px auto repeat-x;
+}
+.christmas-scene::before,
+.christmas-scene::after {
+  content: "";
+  position: absolute;
+  inset: -260px -45px 0 0;
+  background:
+    radial-gradient(circle at 16% 19%, #fffc 1.5px, transparent 2px),
+    radial-gradient(circle at 72% 42%, #fff9 2px, transparent 3px),
+    radial-gradient(circle at 43% 84%, #fffe 1px, transparent 2px),
+    radial-gradient(circle at 91% 96%, #fff9 1px, transparent 1.6px);
+  background-size: 230px 260px;
+  animation: snowfall 14s linear infinite;
+}
+.christmas-scene::after {
+  background-size: 177px 130px;
+  opacity: .65;
+  animation-duration: 23s;
+}
+@keyframes snowfall {
+  50% { transform: translate(-45px, 130px); }
+  100% { transform: translateY(260px); }
+}
+@media (max-width: 760px) {
+  .christmas-scene { background-size: 234px auto; }
+}
+
 .hero-layout { display: grid; grid-template-columns: 1fr 1.04fr; align-items: center; gap: 18px; min-height: 630px; padding-block: 32px 16px; }
 .hero-copy { position: relative; z-index: 2; padding-block: 18px; }
 
@@ -121,7 +168,7 @@ h3 { letter-spacing: -.025em; }
 }
 .hero-description { color: #65351c; max-width: 400px; font-size: 15px; line-height: 1.95; margin-bottom: 28px; }
 .hero__actions { display: flex; align-items: center; gap: 27px; flex-wrap: wrap; }
-.hero-download { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; max-width: 100%; padding: 8px 15px; border: 1px solid #b94c12; border-radius: 12px; background: #f8802c; color: #49220f; transition: background var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base); }
+.hero-download { display: inline-flex; align-items: center; gap: 10px; min-height: 54px; max-width: 100%; padding: 8px 15px; border: 1px solid #b94c12; border-radius: 12px; background: #f8802c; color: #49220f; transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base); }
 .hero-download:hover { background: #ff9b4d; }
 .hero-download__mark { display: grid; place-items: center; flex: none; width: 22px; height: 34px; }
 .hero-download__mark .icon { width: 19px; height: 19px; }
@@ -135,7 +182,16 @@ h3 { letter-spacing: -.025em; }
 .hero-download[data-download-badge="testflight"] .hero-download__mark { background: none; }
 .hero-secondary { display: inline-flex; align-items: center; gap: 12px; font-size: 13px; color: #613016; transition: color var(--transition-base); }
 .hero-secondary:hover { color: #8e2f09; }
-.hero-secondary .icon { width: 17px; height: 17px; }
+.hero-secondary .icon { width: 17px; height: 17px; transition: translate var(--transition-base); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-download:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px #8e2f0938;
+  }
+
+  .hero-secondary:hover .icon { translate: 5px; }
+  [dir="rtl"] .hero-secondary:hover .icon { translate: -5px; }
+}
 
 .platform-icon--apple { scale: 1.18; }
 .hero-network { min-width: 0; position: relative; }
@@ -362,18 +418,15 @@ h3 { letter-spacing: -.025em; }
 .help-sidebar { position: sticky; top: 110px; padding: 10px 0; }
 .help-nav { display: flex; flex-direction: column; gap: 6px; }
 .help-nav a { display: block; padding: 11px 18px; color: var(--color-muted); font-size: 13px; border-radius: 7px; border: 1px solid transparent; }
-.help-nav a:hover, .help-nav a.is-active { color: #785437; background: #f4eee9; border-color: #ece5e0; }
+.help-nav a:hover, .help-nav a[aria-current] { color: #785437; background: #f4eee9; border-color: #ece5e0; }
 .help-content { min-width: 0; }
 .help-article { padding: 35px 40px; border: 1px solid var(--color-line); border-radius: 14px; background: #ffffff; scroll-margin-top: 110px; overflow-wrap: anywhere; }
 .help-article h2 { font-size: 26px; margin-bottom: 24px; }
-.help-article p, .help-article li { font-size: 14px; line-height: 1.95; color: #776c63; }
-.help-article strong { color: #554639; font-weight: 600; }
-.help-article ul { padding-inline-start: 22px; }
-.help-article li { margin-block: 8px; }
+.help-article p { font-size: 14px; line-height: 1.95; color: #776c63; }
 .help-article a { color: #845f41; text-decoration: underline; text-underline-offset: 3px; }
-.help-callout { padding: 16px 20px; background: #f7f2ed; border-inline-start: 3px solid #b99c85; border-radius: 0 8px 8px 0; color: #7b624d; font-size: 14px; margin-block: 20px; }
-.help-callout--warning { border-color: #c1a665; background: #f7f4e8; color: #736139; }
-.help-article__updated { border-top: 1px solid var(--color-line); padding-top: 18px; font-size: 11px !important; }
+.help-question { border-top: 1px solid var(--color-line); }
+.help-question summary { padding-block: 15px; font-weight: 600; line-height: 1.6; cursor: pointer; }
+.help-question p { margin: 0; padding-block-end: 16px; }
 .markdown-body { max-width: 880px; margin-inline: auto; padding: 42px 52px; background: #ffffff; border: 1px solid var(--color-line); border-radius: 16px; overflow-wrap: anywhere; }
 .markdown-body h1 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.045em; margin-bottom: 20px; }
 .markdown-body h2 { font-size: 24px; margin-block: 40px 18px; }
@@ -425,7 +478,6 @@ html[dir="rtl"] .network-visual { margin-inline-start: 0; }
 html[dir="rtl"] .faq-item summary { padding-inline: 0 35px; }
 html[dir="rtl"] .faq-item summary::after { right: auto; left: 0; }
 html[dir="rtl"] .platform-tile__arrow { right: auto; left: 18px; }
-html[dir="rtl"] .help-callout { border-radius: 8px 0 0 8px; }
 html[dir="rtl"] .text-link .icon, html[dir="rtl"] .hero-secondary .icon { transform: scaleX(-1); }
 @media (min-width: 1600px) { .hero-layout { min-height: 670px; }.hero-copy h1 { font-size: 70px; } }
 @media (max-width: 1400px) {
@@ -529,7 +581,7 @@ html[dir="rtl"] .text-link .icon, html[dir="rtl"] .hero-secondary .icon { transf
   .section--compact { padding-block: 0 45px; }.download-grid { gap: 13px; }.download-grid__item { padding: 20px 16px; }.download-grid__icon { width: 29px; height: 29px; margin-bottom: 15px; }.download-grid__label { font-size: 17px; }.download-grid__meta { font-size: 9px; }.download-grid__action { font-size: 10px; margin-top: 16px; }
   .download-info-grid, .resource-grid { grid-template-columns: 1fr; gap: 25px; }.download-details { padding-block: 45px; }.download-details .section__title, .download-resources .section__title { font-size: 25px; }.download-resources { padding-block: 45px; }.resource-card { padding: 22px; }
 
-  .help-hero { padding-block: 42px 25px; }.help-hero__title { font-size: 31px; }.help-hero__note { font-size: 12px; }.help-section { padding-block: 18px 50px; }.help-center { grid-template-columns: 1fr; gap: 20px; }.help-sidebar { position: static; min-width: 0; overflow: hidden; padding: 0; }.help-nav { flex-direction: row; overflow-x: auto; gap: 6px; padding: 5px; scrollbar-width: thin; }.help-nav a { flex-shrink: 0; padding: 9px 13px; font-size: 11px; }.help-article { padding: 23px; }.help-article h2 { font-size: 23px; }.help-article p, .help-article li { font-size: 13px; }
+  .help-hero { padding-block: 42px 25px; }.help-hero__title { font-size: 31px; }.help-hero__note { font-size: 12px; }.help-section { padding-block: 18px 50px; }.help-center { grid-template-columns: 1fr; gap: 20px; }.help-sidebar { position: static; min-width: 0; overflow: hidden; padding: 0; }.help-nav { flex-direction: row; overflow-x: auto; gap: 6px; padding: 5px; scrollbar-width: thin; }.help-nav a { flex-shrink: 0; padding: 9px 13px; font-size: 11px; }.help-article { padding: 23px; }.help-article h2 { font-size: 23px; }.help-article p { font-size: 13px; }
   .markdown-body { padding: 28px 23px; border-radius: 12px; }.markdown-body p, .markdown-body li { font-size: 13px; }.markdown-body h2 { font-size: 22px; }.markdown-body h3 { font-size: 17px; }.markdown-body h1 { font-size: 28px; }.markdown-body code { font-size: 10px; }.donate-card { padding: 17px; }
   .footer { padding-top: 35px; }.footer__top { grid-template-columns: 1fr 1fr; gap: 26px; padding-bottom: 30px; }.footer__brand { grid-column: 1 / -1; }.footer__brand .site-logo { font-size: 23px; }.footer__tagline { max-width: none; margin-top: 14px; }.footer__column h2 { font-size: 11px; }.footer__column > a { font-size: 12px; }.footer__community { display: block; grid-column: 1 / -1; }.footer__community h2 { margin-bottom: 15px; }.footer__bottom { padding-block: 18px; font-size: 10px; }
   .footer__column, .footer__copy { margin-inline-start: var(--footer-text-inset); }
