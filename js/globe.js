@@ -6,13 +6,13 @@ const CENTER = 254;
 const RADIUS = 216;
 const FULL_TURN = Math.PI * 2;
 const TO_RADIANS = Math.PI / 180;
-const ROTATION_MS = 108000;
+const AUTO_SPEED = FULL_TURN / 120000; // radians per millisecond
+const COAST_MS = 340;
+const MAX_LATITUDE = 65 * TO_RADIANS;
 const INITIAL_LONGITUDE = 39;
 const ENTRANCE_MS = 1900;
 const VIEW_LATITUDE = 18 * TO_RADIANS;
 const VIEW_TILT = -12 * TO_RADIANS;
-const VIEW_SIN = Math.sin(VIEW_LATITUDE);
-const VIEW_COS = Math.cos(VIEW_LATITUDE);
 const TILT_SIN = Math.sin(VIEW_TILT);
 const TILT_COS = Math.cos(VIEW_TILT);
 
@@ -116,10 +116,10 @@ const grid = [
 ];
 
 function paintBackdrop(context) {
-  const surface = context.createRadialGradient(125, 104, 8, 165, 145, 225);
-  surface.addColorStop(0, "#fffdfa");
-  surface.addColorStop(0.45, "#fff2df");
-  surface.addColorStop(1, "#ffb975");
+  const surface = context.createRadialGradient(92, 69, 0, 113, 96, 235);
+  surface.addColorStop(0, "#ffac42");
+  surface.addColorStop(0.45, "#ff7b1b");
+  surface.addColorStop(1, "#e94409");
   context.fillStyle = surface;
   context.beginPath();
   context.arc(CENTER, CENTER, RADIUS, 0, FULL_TURN);
@@ -129,6 +129,8 @@ function paintBackdrop(context) {
 function createRenderer(canvas, context, backdrop, backdropContext) {
   let longitudeSin = 0;
   let longitudeCos = 1;
+  let latitudeSin = 0;
+  let latitudeCos = 1;
   // Reuse projection buffers throughout the frame.
   const screen = { x: 0, y: 0, depth: 0 };
   let landColor;
@@ -137,8 +139,8 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
   function project([x, y, z]) {
     const horizontal = x * longitudeCos - z * longitudeSin;
     const forward = x * longitudeSin + z * longitudeCos;
-    const vertical = y * VIEW_COS - forward * VIEW_SIN;
-    screen.depth = y * VIEW_SIN + forward * VIEW_COS;
+    const vertical = y * latitudeCos - forward * latitudeSin;
+    screen.depth = y * latitudeSin + forward * latitudeCos;
     screen.x = CENTER + RADIUS * (horizontal * TILT_COS - vertical * TILT_SIN);
     screen.y = CENTER - RADIUS * (horizontal * TILT_SIN + vertical * TILT_COS);
   }
@@ -187,7 +189,7 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
     if (visibility <= 0) return;
 
     context.globalAlpha = visibility;
-    context.strokeStyle = "#af431580";
+    context.strokeStyle = "#fff1d597";
     context.lineWidth = 0.43 * strokeScale;
     context.beginPath();
     strokePath(points);
@@ -213,16 +215,16 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
     projectSample(points, head);
     context.lineTo(screen.x, screen.y);
     const beam = context.createLinearGradient(x, y, screen.x, screen.y);
-    beam.addColorStop(0, "#ff8a1c00");
-    beam.addColorStop(0.6, "#ff8d18");
-    beam.addColorStop(1, "#ab3207");
+    beam.addColorStop(0, "#ffdf8e00");
+    beam.addColorStop(0.6, "#ffe99b");
+    beam.addColorStop(1, "#ffffff");
     context.strokeStyle = beam;
     context.lineWidth = 0.94 * strokeScale;
     context.stroke();
     const fade = Math.min(1, progress * 14, (1 + trailLength - progress) * 14);
     context.globalAlpha = visibility * fade;
-    circle(screen.x, screen.y, 1.2 * strokeScale, "#c33c04");
-    circle(screen.x, screen.y, 0.62 * strokeScale, "#fff6d9");
+    circle(screen.x, screen.y, 1.2 * strokeScale, "#ffb039");
+    circle(screen.x, screen.y, 0.62 * strokeScale, "#ffffff");
   }
 
   function projectSample(points, step) {
@@ -239,20 +241,20 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
     project(point);
     if (screen.depth <= 0) return;
     context.globalAlpha = Math.min(1, screen.depth * 6);
-    circle(screen.x, screen.y, 2.65, "#fffaf3");
-    circle(screen.x, screen.y, 1.85, "#ba400e");
+    circle(screen.x, screen.y, 2.65, "#ff7623");
+    circle(screen.x, screen.y, 1.85, "#fff9e9");
   }
 
-  function render(time, entrance) {
-    const longitude = (INITIAL_LONGITUDE - 82 * (1 - entrance) ** 4) * TO_RADIANS
-      + (time % ROTATION_MS) / ROTATION_MS * FULL_TURN;
+  function render(time, longitude, latitude) {
     longitudeSin = Math.sin(longitude);
     longitudeCos = Math.cos(longitude);
+    latitudeSin = Math.sin(latitude);
+    latitudeCos = Math.cos(latitude);
 
     context.globalAlpha = 1;
     context.clearRect(0, 0, SIZE, SIZE);
     context.drawImage(backdrop, 0, 0, SIZE, SIZE);
-    context.strokeStyle = "#c3612926";
+    context.strokeStyle = "#fff0be35";
     context.lineWidth = 0.26;
     context.beginPath();
     grid.forEach((line) => strokePath(line));
@@ -277,9 +279,9 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
       context.lineJoin = "round";
       paintBackdrop(backdropContext);
       landColor = context.createRadialGradient(CENTER, CENTER, 0, CENTER, CENTER, RADIUS);
-      landColor.addColorStop(0, "#ec5b14");
-      landColor.addColorStop(0.8, "#fc8537");
-      landColor.addColorStop(1, "#ffb569");
+      landColor.addColorStop(0, "#fff2d5");
+      landColor.addColorStop(0.8, "#ffdfaa");
+      landColor.addColorStop(1, "#ffc377");
     },
   };
 }
@@ -300,22 +302,108 @@ export function initNetworkGlobe() {
   let visible = !("IntersectionObserver" in window);
   let frame = null;
   let previousTime = null;
-  let elapsed = reducedMotion.matches ? ENTRANCE_MS : 0;
+  let reduced = reducedMotion.matches;
+  let elapsed = reduced ? ENTRANCE_MS : 0;
+  let longitude = INITIAL_LONGITUDE * TO_RADIANS;
+  let latitude = VIEW_LATITUDE;
+  let spin = AUTO_SPEED;
+  let tilt = 0;
+  let drag = null;
+
+  function entranceOffset() {
+    return 82 * TO_RADIANS * (1 - Math.min(1, elapsed / ENTRANCE_MS)) ** 4;
+  }
 
   function draw() {
-    const entrance = Math.min(1, elapsed / ENTRANCE_MS);
-    renderer.render(elapsed, entrance);
+    renderer.render(elapsed, longitude - entranceOffset(), latitude);
+  }
+
+  function rotate(dx, dy) {
+    longitude = (longitude + dx) % FULL_TURN;
+    latitude = Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude + dy));
   }
 
   function animate(now) {
-    if (previousTime !== null) elapsed += Math.min(now - previousTime, 50);
+    const dt = previousTime === null ? 0 : Math.min(now - previousTime, 50);
     previousTime = now;
+    elapsed += dt;
+    if (!drag) {
+      // Integrate exponential decay so the glide is consistent across refresh rates.
+      const decay = Math.exp(-dt / COAST_MS);
+      const glide = COAST_MS * (1 - decay);
+      rotate(AUTO_SPEED * dt + (spin - AUTO_SPEED) * glide, tilt * glide);
+      spin = AUTO_SPEED + (spin - AUTO_SPEED) * decay;
+      tilt *= decay;
+    }
     draw();
     frame = requestAnimationFrame(animate);
   }
 
+  // Keep the hit area on the sphere, leaving the rest of the hero available to scroll.
+  const surface = document.createElement("div");
+  surface.className = "globe-drag";
+  const center = CENTER / SIZE * 100;
+  surface.style.clipPath = `circle(${RADIUS / SIZE * 100}% at ${center}% ${center}%)`;
+  visual.append(surface);
+
+  surface.addEventListener("pointerdown", (event) => {
+    if (drag || !event.isPrimary || event.button !== 0) return;
+    surface.setPointerCapture(event.pointerId);
+    surface.classList.add("is-dragging");
+    // Grab the current orientation even if the entrance is still in progress.
+    longitude -= entranceOffset();
+    elapsed = Math.max(elapsed, ENTRANCE_MS);
+    spin = 0;
+    tilt = 0;
+    drag = {
+      id: event.pointerId,
+      waitingForSwipe: event.pointerType === "touch",
+      x: event.clientX,
+      y: event.clientY,
+      time: event.timeStamp,
+      sensitivity: 1.6 * SIZE / (surface.clientWidth * RADIUS),
+    };
+  });
+
+  surface.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== drag?.id) return;
+    if (drag.waitingForSwipe) {
+      // Let the browser claim a vertical scroll before changing the orientation.
+      const distance = Math.abs(event.clientX - drag.x);
+      if (distance < 4 || distance < Math.abs(event.clientY - drag.y)) return;
+      drag.waitingForSwipe = false;
+    }
+    const dx = (drag.x - event.clientX) * drag.sensitivity;
+    const dy = (event.clientY - drag.y) * drag.sensitivity;
+    const dt = Math.max(1, event.timeStamp - drag.time);
+    const weight = 1 - Math.exp(-dt / 50);
+    rotate(dx, dy);
+    spin += (dx / dt - spin) * weight;
+    tilt += (dy / dt - tilt) * weight;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.time = event.timeStamp;
+    if (reduced) draw();
+  });
+
+  function release(event) {
+    if (event.pointerId !== drag?.id) return;
+    // A deliberate hold or an interrupted gesture should stop the throw.
+    const momentum = event.type === "pointerup" && !reduced
+      ? Math.exp(-(event.timeStamp - drag.time) / 65) : 0;
+    const limit = Math.max(1, Math.hypot(spin, tilt) / 0.0035);
+    spin *= momentum / limit;
+    tilt *= momentum / limit;
+    drag = null;
+    surface.classList.remove("is-dragging");
+  }
+
+  surface.addEventListener("pointerup", release);
+  surface.addEventListener("pointercancel", release);
+  surface.addEventListener("lostpointercapture", release);
+
   function updatePlayback() {
-    const playing = !canvas.hidden && visible && !reducedMotion.matches && !document.hidden;
+    const playing = !canvas.hidden && visible && !reduced && !document.hidden;
     if (playing && frame === null) frame = requestAnimationFrame(animate);
     if (!playing && frame !== null) {
       cancelAnimationFrame(frame);
@@ -346,7 +434,10 @@ export function initNetworkGlobe() {
       updatePlayback();
     }).observe(visual);
   }
-  reducedMotion.addEventListener("change", () => {
+  reducedMotion.addEventListener("change", (event) => {
+    reduced = event.matches;
+    spin = AUTO_SPEED;
+    tilt = 0;
     elapsed = Math.max(elapsed, ENTRANCE_MS);
     draw();
     updatePlayback();
