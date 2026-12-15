@@ -8,10 +8,21 @@ const SOURCE = {
   rules: "https://github.com/FuckGFWall/trashvpn-rules",
 };
 
+const TOPIC_ICONS = {
+  "getting-started": "download",
+  optimization: "refresh",
+  routing: "layers",
+  connection: "globe",
+  troubleshooting: "info",
+  "source-and-export": "book",
+};
+
 const HELP = {
   zh: {
+    search: "搜索问题或关键词",
+    empty: "没有找到相关内容，请尝试其他关键词。",
     title: "TrashVPN 帮助中心",
-    description: "从安装和首次优选开始，了解连接、分流规则和常见故障的处理方法。",
+    description: "TrashVPN 常见问题与解答，涵盖节点优选、连接协议、路由分流和故障诊断。",
     navigation: "帮助主题",
     topics: {
       "getting-started": ["下载与入门", [
@@ -67,6 +78,8 @@ const HELP = {
     },
   },
   en: {
+    search: "Search questions or keywords",
+    empty: "No matches found. Try another keyword.",
     title: "TrashVPN Help Center",
     description: "Find out how to install TrashVPN, optimize before connecting, set up split routing, and troubleshoot connection problems.",
     navigation: "Help topics",
@@ -124,6 +137,8 @@ const HELP = {
     },
   },
   fa: {
+    search: "جستجوی پرسش یا کلیدواژه",
+    empty: "نتیجه‌ای پیدا نشد. کلیدواژه دیگری را امتحان کنید.",
     title: "مرکز راهنمای TrashVPN",
     description: "روش نصب، بهینه‌سازی پیش از اتصال، مسیریابی تفکیکی و رفع مشکلات اتصال را یاد بگیرید.",
     navigation: "موضوع‌های راهنما",
@@ -190,11 +205,19 @@ function renderHelp() {
 
   setDocumentMeta({ title: data.title, description: data.description });
   document.querySelector("[data-help-title]").textContent = data.title;
-  document.querySelector("[data-help-note]").textContent = data.description;
+  const search = document.querySelector("[data-help-search]");
+  const empty = document.querySelector("[data-help-empty]");
+  search.placeholder = data.search;
+  search.setAttribute("aria-label", data.search);
   nav.setAttribute("aria-label", data.navigation);
 
   // Titles, questions, and HTML answers come from the localized copy above.
-  nav.innerHTML = topics.map(([id, [title]]) => `<a href="#${id}">${title}</a>`).join("");
+  nav.innerHTML = topics.map(([id, [title]]) => `
+    <a href="#${id}">
+      <svg class="icon" aria-hidden="true"><use href="assests/icons.svg#${TOPIC_ICONS[id]}"></use></svg>
+      ${title}
+    </a>
+  `).join("");
   content.innerHTML = topics.map(([id, [title, questions]]) => `
     <article class="help-article" id="${id}" aria-labelledby="${id}-title" hidden>
       <h2 id="${id}-title" tabindex="-1">${title}</h2>
@@ -210,24 +233,48 @@ function renderHelp() {
   const links = [...nav.querySelectorAll("a")];
   const articles = [...content.querySelectorAll("article")];
 
-  function selectTopic() {
-    const match = links.findIndex((link) => link.hash === location.hash);
-    const selected = Math.max(0, match);
-    articles.forEach((article, index) => { article.hidden = index !== selected; });
-    links.forEach((link, index) => {
-      if (index === selected) link.setAttribute("aria-current", "location");
+  function filterTopics() {
+    const query = search.value.trim().toLowerCase();
+    const selected = links.find((link) => link.hash === location.hash) || links[0];
+
+    articles.forEach((article, index) => {
+      const link = links[index];
+      const active = !query && link === selected;
+      if (active) link.setAttribute("aria-current", "location");
       else link.removeAttribute("aria-current");
+
+      const matchesTitle = link.textContent.toLowerCase().includes(query);
+      let matched = false;
+      for (const question of article.querySelectorAll("details")) {
+        question.hidden = !matchesTitle && !question.textContent.toLowerCase().includes(query);
+        if (!question.hidden) matched = true;
+      }
+      article.hidden = query ? !matched : !active;
     });
-    return articles[selected];
+    empty.textContent = articles.every((article) => article.hidden) ? data.empty : "";
   }
 
+  function selectTopic() {
+    search.value = "";
+    filterTopics();
+    const active = nav.querySelector("[aria-current]");
+    if (nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft += active.getBoundingClientRect().left - nav.getBoundingClientRect().left
+        - (nav.clientWidth - active.offsetWidth) / 2;
+    }
+    return content.querySelector("article:not([hidden])");
+  }
+
+  search.addEventListener("input", filterTopics);
   nav.addEventListener("click", (event) => {
     const link = event.target.closest("a");
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState(null, "", link.hash);
-    selectTopic().querySelector("h2").focus({ preventScroll: true });
+    const topic = selectTopic();
+    topic.querySelector("h2").focus({ preventScroll: true });
+    if (topic.getBoundingClientRect().top < 70) topic.scrollIntoView();
   });
   window.addEventListener("hashchange", selectTopic);
   selectTopic();

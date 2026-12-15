@@ -8,7 +8,6 @@
     <meta name="description" content="TrashVPN 是开源的第三方 Cloudflare WARP 客户端，支持 Android、Windows、iOS 与 macOS。">
     <link rel="icon" type="image/png" href="assests/icon.PNG">
     <link rel="stylesheet" href="css/styles.css">
-    <link rel="preload" as="image" href="assests/network-globe.webp">
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6749427946555719" crossorigin="anonymous"></script>
   </head>
   <body data-page="home">
@@ -31,14 +30,10 @@
               <a class="hero-secondary" href="download.html"><span data-home-copy="allPlatforms">查看所有平台</span><svg class="icon" aria-hidden="true"><use href="assests/icons.svg#arrow"></use></svg></a>
             </div>
           </div>
-          <div class="hero-network">
-            <div class="network-visual" data-orbiting aria-hidden="true">
-              <canvas class="network-globe" id="network-globe" width="640" height="620" hidden></canvas>
-              <img class="network-globe" data-globe-fallback src="assests/network-globe.webp" alt="" width="640" height="620" fetchpriority="high">
-              <div class="network-label" data-globe-card="global" hidden><span class="network-label__icon"><svg class="icon"><use href="assests/icons.svg#globe"></use></svg></span><div><span class="network-label__eyebrow">GLOBAL NETWORK</span><strong data-home-copy="visualGlobal">世界，就在眼前</strong></div></div>
-              <div class="network-label" data-globe-card="cloudflare" hidden><span class="network-label__icon"><svg class="icon"><use href="assests/icons.svg#cloud"></use></svg></span><div><span class="network-label__eyebrow">POWERED BY</span><strong>Cloudflare Network</strong></div><span class="network-signal"><i></i><i></i><i></i><i></i></span></div>
-            </div>
-          </div>
+        </div>
+        <div class="network-visual" aria-hidden="true">
+          <canvas class="network-globe" id="network-globe" hidden></canvas>
+          <img class="network-globe" data-globe-fallback src="assests/network-globe.webp" alt="" width="1080" height="1080" fetchpriority="low">
         </div>
       </section>
 

@@ -1,21 +1,20 @@
-import { LAND_POINTS } from "./globe-land.js";
+import { LAND_ROWS } from "./globe-land.js";
 
-const WIDTH = 640;
-const HEIGHT = 620;
-const CENTER_X = WIDTH / 2;
-const CENTER_Y = HEIGHT / 2;
+// Only rasterize the upper-left quadrant plus room for the atmosphere and arcs.
+const SIZE = 270;
+const CENTER = 254;
 const RADIUS = 216;
 const FULL_TURN = Math.PI * 2;
 const TO_RADIANS = Math.PI / 180;
-const ROTATION_MS = 48000;
-const INITIAL_LONGITUDE = -8;
+const ROTATION_MS = 108000;
+const INITIAL_LONGITUDE = 59;
+const ENTRANCE_MS = 1900;
 const VIEW_LATITUDE = 18 * TO_RADIANS;
 const VIEW_TILT = -12 * TO_RADIANS;
 const VIEW_SIN = Math.sin(VIEW_LATITUDE);
 const VIEW_COS = Math.cos(VIEW_LATITUDE);
 const TILT_SIN = Math.sin(VIEW_TILT);
 const TILT_COS = Math.cos(VIEW_TILT);
-const CARD_RADIUS_SCALE = 1.23;
 
 // Representative locations and routes for the illustration.
 const LOCATIONS = {
@@ -54,9 +53,10 @@ const LINKS = [
   ["LHR", "MAD"], ["LHR", "FRA"], ["LHR", "ARN"], ["MAD", "LOS"],
   ["FRA", "IST"], ["IST", "DXB"], ["NBO", "DXB"], ["DXB", "BOM"],
   ["BOM", "DEL"], ["BOM", "SIN"], ["SIN", "HKG"], ["SIN", "SYD"],
+  ["LHR", "DXB"], ["FRA", "DEL"], ["ARN", "ICN"], ["IST", "BOM"],
   ["HKG", "NRT"], ["ICN", "NRT"], ["SYD", "AKL"],
 ];
-const LAND_COLORS = ["#c96a30", "#ed9455", "#ffae70", "#ffca92", "#ffe4bb"];
+const LAND_COLORS = ["#ffdb9466", "#ffe4a999", "#ffe7b4c7", "#ffe7bbeb", "#ffedcd"];
 
 function toSphere([longitude, latitude]) {
   const lon = longitude * TO_RADIANS;
@@ -82,25 +82,21 @@ function makeRoute(start, end, index) {
   return { points, duration: 2600 + angle * 2100, phase: (index * 0.37) % 1 };
 }
 
-const land = LAND_POINTS.map(toSphere);
+// Space the dots evenly around each parallel as it narrows toward the poles.
+const land = [];
+for (const [latitude, ...bounds] of LAND_ROWS) {
+  const spacing = 360 / Math.round(360 * Math.cos(latitude * TO_RADIANS));
+  for (let i = 0; i < bounds.length; i += 2) {
+    const first = Math.ceil(bounds[i] / spacing);
+    for (let column = first; column * spacing < bounds[i + 1]; column++) {
+      land.push(toSphere([column * spacing, latitude]));
+    }
+  }
+}
 const sites = Object.fromEntries(Object.entries(LOCATIONS).map(([name, coordinates]) => [name, toSphere(coordinates)]));
 const sitePoints = Object.values(sites);
 const routes = LINKS.map(([from, to], index) => makeRoute(sites[from], sites[to], index));
 
-function makeCardAnchor(longitude, latitude) {
-  return {
-    center: toSphere([longitude, latitude]).map((coordinate) => coordinate * CARD_RADIUS_SCALE),
-    right: toSphere([longitude + 90, 0]),
-    down: toSphere([longitude, latitude - 90]),
-  };
-}
-
-// The cards face outward at opposite points. The Cloudflare face is readable on the first frame.
-const [cardLongitude, cardLatitude] = [-145, 4];
-const cardAnchors = {
-  global: makeCardAnchor(cardLongitude, cardLatitude),
-  cloudflare: makeCardAnchor(cardLongitude + 180, -cardLatitude),
-};
 const grid = [
   ...[-60, -30, 0, 30, 60].map((latitude) =>
     Array.from({ length: 121 }, (_, i) => toSphere([i * 3 - 180, latitude]))),
@@ -109,47 +105,23 @@ const grid = [
 ];
 
 function paintBackdrop(context) {
-  const atmosphere = context.createRadialGradient(CENTER_X, CENTER_Y, RADIUS * 0.45, CENTER_X, CENTER_Y, 308);
-  atmosphere.addColorStop(0, "#ff92344d");
-  atmosphere.addColorStop(0.75, "#e9692725");
-  atmosphere.addColorStop(1, "#e9692700");
-  context.fillStyle = atmosphere;
-  context.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // The dashed guides frame the globe.
-  context.strokeStyle = "#a34a2038";
-  context.lineWidth = 1;
-  context.setLineDash([2, 7]);
-  context.beginPath();
-  context.moveTo(CENTER_X, 30);
-  context.lineTo(CENTER_X, HEIGHT - 30);
-  context.moveTo(18, CENTER_Y);
-  context.lineTo(WIDTH - 18, CENTER_Y);
-  context.stroke();
-  context.setLineDash([]);
-
-  const surface = context.createRadialGradient(245, 225, 24, 359, 354, 293);
-  surface.addColorStop(0, "#d87836");
-  surface.addColorStop(0.46, "#b85420");
-  surface.addColorStop(0.78, "#97401a");
-  surface.addColorStop(1, "#793316");
+  const surface = context.createRadialGradient(CENTER, CENTER, 0, CENTER, CENTER, CENTER);
+  surface.addColorStop(0, "#46151c");
+  surface.addColorStop(0.45, "#842517");
+  surface.addColorStop(0.72, "#e5581c");
+  surface.addColorStop(0.815, "#ff993d");
+  surface.addColorStop(0.844, "#ffe691");
+  surface.addColorStop(RADIUS / CENTER, "#fffbe0");
+  surface.addColorStop(0.855, "#fff7cbad");
+  surface.addColorStop(0.89, "#ffb63950");
+  surface.addColorStop(1, "#ff8a2100");
   context.fillStyle = surface;
-  context.beginPath();
-  context.arc(CENTER_X, CENTER_Y, RADIUS, 0, FULL_TURN);
-  context.fill();
-  const rim = context.createLinearGradient(175, 100, 473, 532);
-  rim.addColorStop(0, "#ffc28d90");
-  rim.addColorStop(0.6, "#a3451560");
-  rim.addColorStop(1, "#8e36164d");
-  context.strokeStyle = rim;
-  context.stroke();
+  context.fillRect(0, 0, SIZE, SIZE);
 }
 
-function createRenderer(canvas, context, backdrop, backdropContext, cards) {
+function createRenderer(canvas, context, backdrop, backdropContext) {
   let longitudeSin = 0;
   let longitudeCos = 1;
-  let scaleX = 1;
-  let scaleY = 1;
   // Reuse projection buffers throughout the frame.
   const screen = { x: 0, y: 0, depth: 0, outside: false };
   const pulsePoint = [0, 0, 0];
@@ -159,8 +131,8 @@ function createRenderer(canvas, context, backdrop, backdropContext, cards) {
     const forward = x * longitudeSin + z * longitudeCos;
     const vertical = y * VIEW_COS - forward * VIEW_SIN;
     screen.depth = y * VIEW_SIN + forward * VIEW_COS;
-    screen.x = CENTER_X + RADIUS * (horizontal * TILT_COS - vertical * TILT_SIN);
-    screen.y = CENTER_Y - RADIUS * (horizontal * TILT_SIN + vertical * TILT_COS);
+    screen.x = CENTER + RADIUS * (horizontal * TILT_COS - vertical * TILT_SIN);
+    screen.y = CENTER - RADIUS * (horizontal * TILT_SIN + vertical * TILT_COS);
     screen.outside = horizontal * horizontal + vertical * vertical > 1;
   }
 
@@ -183,10 +155,9 @@ function createRenderer(canvas, context, backdrop, backdropContext, cards) {
     const paths = LAND_COLORS.map(() => new Path2D());
     for (const point of land) {
       project(point);
-      if (screen.depth <= 0.015) continue;
-      const light = 0.66 * screen.depth + 0.34 * (1 - (screen.y - 94) / (2 * RADIUS));
-      const shade = Math.max(0, Math.min(paths.length - 1, Math.floor(light * paths.length)));
-      const dotRadius = 0.65 + screen.depth * 0.91;
+      if (screen.depth <= 0.015 || screen.x > SIZE + 1 || screen.y > SIZE + 1) continue;
+      const shade = Math.min(paths.length - 1, Math.floor(screen.depth * paths.length));
+      const dotRadius = 0.39 + screen.depth * 0.32;
       paths[shade].moveTo(screen.x + dotRadius, screen.y);
       paths[shade].arc(screen.x, screen.y, dotRadius, 0, FULL_TURN);
     }
@@ -220,7 +191,7 @@ function createRenderer(canvas, context, backdrop, backdropContext, cards) {
     const { x, y } = screen;
     context.strokeStyle = "#ffc78e";
     context.globalAlpha = opacity * 0.8;
-    context.lineWidth = 1.45;
+    context.lineWidth = 0.78;
     context.beginPath();
     context.moveTo(x, y);
     for (let i = segment; i >= Math.max(0, segment - 3); i--) {
@@ -250,65 +221,42 @@ function createRenderer(canvas, context, backdrop, backdropContext, cards) {
     circle(x, y, 0.9 + intensity * 0.45, "#fff1d9");
   }
 
-  function positionCards() {
-    for (const { element, center, right, down } of cards) {
-      project(center);
-      const x = screen.x * scaleX;
-      const y = screen.y * scaleY;
-
-      const side = screen.depth >= 0 ? "front" : "back";
-      project(right);
-      const a = (screen.x - CENTER_X) / RADIUS;
-      const b = (screen.y - CENTER_Y) / RADIUS * (scaleY / scaleX);
-      project(down);
-      const c = (screen.x - CENTER_X) / RADIUS * (scaleX / scaleY);
-      const d = (screen.y - CENTER_Y) / RADIUS;
-      element.style.transform = `matrix(${a}, ${b}, ${c}, ${d}, ${x}, ${y}) translate(-50%, -50%)`;
-
-      // The tangent plane turns edge-on exactly when the card passes behind the canvas.
-      if (element.dataset.orbitSide !== side) element.dataset.orbitSide = side;
-    }
-  }
-
-  function render(time) {
-    const longitude = INITIAL_LONGITUDE * TO_RADIANS + (time % ROTATION_MS) / ROTATION_MS * FULL_TURN;
+  function render(time, entrance) {
+    const longitude = (INITIAL_LONGITUDE - 82 * (1 - entrance) ** 4) * TO_RADIANS
+      + (time % ROTATION_MS) / ROTATION_MS * FULL_TURN;
     longitudeSin = Math.sin(longitude);
     longitudeCos = Math.cos(longitude);
 
     context.globalAlpha = 1;
-    context.clearRect(0, 0, WIDTH, HEIGHT);
-    context.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
-    context.strokeStyle = "#ffa96726";
-    context.lineWidth = 0.65;
+    context.clearRect(0, 0, SIZE, SIZE);
+    context.drawImage(backdrop, 0, 0, SIZE, SIZE);
+    context.strokeStyle = "#ffcf9138";
+    context.lineWidth = 0.26;
     context.beginPath();
     grid.forEach((line) => strokePath(line));
     context.stroke();
     drawLand();
 
-    context.strokeStyle = "#ff9b53";
+    context.strokeStyle = "#fff0b9";
     context.globalAlpha = 0.5;
-    context.lineWidth = 1;
+    context.lineWidth = 0.46;
     context.beginPath();
     routes.forEach(({ points }) => strokePath(points, true));
     context.stroke();
 
     routes.forEach((route) => drawSignal(route, time));
     sitePoints.forEach((point, index) => drawSite(point, index, time));
-    positionCards();
   }
 
   return {
     render,
-    resize(width, height) {
-      scaleX = width / WIDTH;
-      scaleY = height / HEIGHT;
+    resize(width) {
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-      const pixelWidth = Math.max(1, Math.round(width * pixelRatio));
-      const pixelHeight = Math.max(1, Math.round(height * pixelRatio));
-      canvas.width = backdrop.width = pixelWidth;
-      canvas.height = backdrop.height = pixelHeight;
-      context.setTransform(pixelWidth / WIDTH, 0, 0, pixelHeight / HEIGHT, 0, 0);
-      backdropContext.setTransform(pixelWidth / WIDTH, 0, 0, pixelHeight / HEIGHT, 0, 0);
+      const pixels = Math.min(1800, Math.max(1, Math.round(width * pixelRatio)));
+      canvas.width = canvas.height = backdrop.width = backdrop.height = pixels;
+      const scale = pixels / SIZE;
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      backdropContext.setTransform(scale, 0, 0, scale, 0, 0);
       context.lineCap = "round";
       context.lineJoin = "round";
       paintBackdrop(backdropContext);
@@ -327,22 +275,22 @@ export function initNetworkGlobe() {
   const backdropContext = backdrop.getContext("2d");
   if (!context || !backdropContext) return;
 
-  const cards = Object.entries(cardAnchors).flatMap(([name, anchor]) => {
-    const element = visual.querySelector(`[data-globe-card="${name}"]`);
-    if (!element) return [];
-    return [{ element, ...anchor }];
-  });
-  const renderer = createRenderer(canvas, context, backdrop, backdropContext, cards);
+  const renderer = createRenderer(canvas, context, backdrop, backdropContext);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let visible = !("IntersectionObserver" in window);
   let frame = null;
   let previousTime = null;
   let elapsed = 0;
 
+  function draw() {
+    const entrance = reducedMotion.matches ? 1 : Math.min(1, elapsed / ENTRANCE_MS);
+    renderer.render(elapsed, entrance);
+  }
+
   function animate(now) {
     if (previousTime !== null) elapsed += Math.min(now - previousTime, 50);
     previousTime = now;
-    renderer.render(elapsed);
+    draw();
     frame = requestAnimationFrame(animate);
   }
 
@@ -359,13 +307,11 @@ export function initNetworkGlobe() {
   function resize() {
     const { width, height } = visual.getBoundingClientRect();
     if (!width || !height) return;
-    renderer.resize(width, height);
-    renderer.render(elapsed);
+    renderer.resize(width);
+    draw();
     if (canvas.hidden) {
-      // Reveal the canvas and cards together after their first positions and layers are set.
       canvas.hidden = false;
       fallback.hidden = true;
-      cards.forEach(({ element }) => { element.hidden = false; });
       updatePlayback();
     }
   }
@@ -380,6 +326,10 @@ export function initNetworkGlobe() {
       updatePlayback();
     }).observe(visual);
   }
-  reducedMotion.addEventListener("change", updatePlayback);
+  reducedMotion.addEventListener("change", () => {
+    elapsed = Math.max(elapsed, ENTRANCE_MS);
+    draw();
+    updatePlayback();
+  });
   document.addEventListener("visibilitychange", updatePlayback);
 }

@@ -4,26 +4,32 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TrashVPN 帮助中心</title>
-    <meta name="description" content="从安装和首次优选开始，了解连接、分流规则和常见故障的处理方法。">
+    <meta name="description" content="TrashVPN 常见问题与解答，涵盖节点优选、连接协议、路由分流和故障诊断。">
     <link rel="icon" type="image/png" href="assests/icon.PNG">
     <link rel="stylesheet" href="css/styles.css">
   </head>
   <body data-page="help">
     <header id="site-header"></header>
     <main id="main" class="help-page">
-      <section class="section help-hero">
+      <section class="help-hero">
         <div class="container">
           <h1 class="help-hero__title" data-help-title>TrashVPN 帮助中心</h1>
-          <p class="help-hero__note" data-help-note>从安装和首次优选开始，了解连接、分流规则和常见故障的处理方法。</p>
+          <label class="help-search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+            <input type="search" data-help-search aria-label="搜索帮助" placeholder="搜索问题或关键词">
+          </label>
         </div>
       </section>
 
-      <section class="section help-section">
+      <section class="help-section">
         <div class="container help-center">
           <aside class="help-sidebar">
             <nav class="help-nav" data-help-nav></nav>
           </aside>
-          <div class="help-content" data-help-content></div>
+          <div class="help-content">
+            <p class="help-empty" role="status" data-help-empty></p>
+            <div data-help-content></div>
+          </div>
         </div>
       </section>
     </main>
