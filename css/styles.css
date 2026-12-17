@@ -555,6 +555,15 @@ h3 { letter-spacing: -.025em; }
 }
 .help-question[open] summary::after { transform: translateY(2px) rotate(225deg); border-color: var(--color-accent); }
 .help-question p { margin: 0; padding: 0 25px 24px; color: #706156; line-height: 1.95; }
+@media (min-width: 761px) {
+  .container.help-center {
+    width: min(1360px, calc(100% - 64px));
+    max-width: none;
+    grid-template-columns: clamp(176px, 17%, 220px) minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 44px);
+  }
+  .help-nav a { gap: 10px; padding-inline: 12px; }
+}
 @media (max-width: 760px) {
   .help-center { grid-template-columns: 1fr; gap: 24px; }
   .help-sidebar { position: static; min-width: 0; }
@@ -679,7 +688,7 @@ html[dir="rtl"] .text-link .icon, html[dir="rtl"] .hero-secondary .icon { transf
 @media (max-width: 760px) {
   .hero-layout { min-height: 0; padding-block: 68px min(89vw, 470px); }
   .hero-copy { width: 100%; }
-  .network-visual { width: min(112vw, 590px); }
+  .network-visual { width: min(106vw, 560px); }
 }
 @media (max-width: 640px) {
 
