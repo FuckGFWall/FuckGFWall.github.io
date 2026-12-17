@@ -12,6 +12,9 @@ const DONATE_COPY = {
     copy: "复制",
     copied: "已复制",
     copyFailed: "复制失败",
+    partnerTitle: "合作机场 · CPDD",
+    partnerDescription: "通过专属邀请链接充值，我将获得充值金额的 25% 作为推广返佣，用于支持 TrashVPN 的持续维护。该服务由第三方独立运营。",
+    partnerLink: "访问合作机场",
   },
   en: {
     meta: {
@@ -23,6 +26,9 @@ const DONATE_COPY = {
     copy: "Copy",
     copied: "Copied",
     copyFailed: "Copy failed",
+    partnerTitle: "Partner VPN service · CPDD",
+    partnerDescription: "When you top up through this referral link, I receive a 25% referral commission to support the ongoing maintenance of TrashVPN. This service is independently operated by a third party.",
+    partnerLink: "Visit partner service",
   },
   fa: {
     meta: {
@@ -34,6 +40,9 @@ const DONATE_COPY = {
     copy: "کپی",
     copied: "کپی شد",
     copyFailed: "کپی نشد",
+    partnerTitle: "سرویس VPN همکار · CPDD",
+    partnerDescription: "با شارژ حساب از طریق این لینک دعوت، ۲۵٪ مبلغ شارژ به‌عنوان کمیسیون معرفی به من تعلق می‌گیرد تا از نگهداری TrashVPN حمایت شود. این سرویس به‌طور مستقل توسط شخص ثالث اداره می‌شود.",
+    partnerLink: "ورود به سرویس همکار",
   },
 };
 
@@ -81,6 +90,9 @@ function applyDonateCopy() {
   setDocumentMeta(copy.meta);
   document.querySelector("[data-donate-title]")?.replaceChildren(copy.title);
   document.querySelector("[data-donate-back]")?.replaceChildren(copy.back);
+  document.querySelector("[data-donate-partner-title]")?.replaceChildren(copy.partnerTitle);
+  document.querySelector("[data-donate-partner-description]")?.replaceChildren(copy.partnerDescription);
+  document.querySelector("[data-donate-partner-link]")?.replaceChildren(copy.partnerLink);
   initCopyButtons(copy);
 }
 
