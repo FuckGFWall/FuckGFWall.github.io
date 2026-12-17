@@ -635,6 +635,33 @@ h3 { letter-spacing: -.025em; }
 .markdown-body code.donate-address { display: block; overflow-wrap: anywhere; direction: ltr; font-size: clamp(14px, 2.4vw, 18px); line-height: 1.65; }
 .copy-button { border: 1px solid #d4c7bd; background: #ffffff; color: #7e6149; border-radius: 5px; padding: 6px 13px; font-size: 11px; white-space: nowrap; }
 .copy-button:hover { background: #efe6df; }
+.donate-partner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-block: 0 30px;
+  background: #fff6ee;
+  border-color: #f0d8c5;
+}
+.donate-partner__copy { flex: 1 1 240px; min-width: 0; }
+.donate-partner h2 { margin-block-end: 8px; }
+.markdown-body .donate-partner p { margin: 0; line-height: 1.85; }
+.markdown-body .donate-partner__link {
+  flex: 0 0 auto;
+  min-height: 42px;
+  max-width: 100%;
+  padding: 10px 15px;
+  font-size: 13px;
+  color: #fff;
+  text-decoration: none;
+}
+.donate-partner__link .icon { width: 16px; height: 16px; }
+[dir="rtl"] .donate-partner__link .icon { transform: scaleX(-1); }
+@media (max-width: 640px) {
+  .donate-partner__link { width: 100%; }
+}
 
 /* Quiet, useful footer */
 .footer { --footer-text-inset: 6px; background: #ffffff; border-top: 1px solid var(--color-line); padding-top: 54px; }
