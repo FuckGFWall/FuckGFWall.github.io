@@ -108,6 +108,7 @@ h3 { letter-spacing: -.025em; }
   inset: auto 0 0;
   height: clamp(105px, 14vw, 210px);
   background: linear-gradient(to bottom, #fff0, #ffffff40 34%, #ffffffc7 77%, #fff);
+  z-index: -2;
   pointer-events: none;
 }
 
@@ -148,6 +149,36 @@ h3 { letter-spacing: -.025em; }
   background-size: 177px 130px;
   opacity: .65;
   animation-duration: 23s;
+}
+/* Accumulate on the existing white gradient, behind the interactive globe.
+   The finite animation stays at its final depth until a page reload. */
+.christmas-snowbank {
+  position: absolute;
+  inset: auto -2% 0;
+  height: clamp(65px, 10vw, 125px);
+  transform: translateY(100%);
+  transform-origin: bottom;
+  background: linear-gradient(to bottom, #ffffff 0%, #fff 60%, #fdfdff 100%);
+  border-radius: 48% 52% 0 0 / 17px 21px 0 0;
+  box-shadow: 0 -4px 15px #ffffff80;
+  animation: snow-accumulate 240s linear forwards;
+  z-index: 1;
+}
+.christmas-snowbank::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 24px;
+  background: #fff;
+  clip-path: polygon(0 65%, 5% 42%, 10% 28%, 15% 36%, 20% 63%, 25% 78%, 30% 59%, 35% 31%, 40% 22%, 45% 42%, 50% 66%, 55% 72%, 60% 52%, 65% 26%, 70% 18%, 75% 39%, 80% 63%, 85% 73%, 90% 48%, 95% 33%, 100% 53%, 100% 100%, 0 100%);
+  transform: translateY(-65%);
+}
+@keyframes snow-accumulate {
+  from { transform: translateY(125%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowbank { display: none; }
 }
 @keyframes snowfall {
   50% { transform: translate(-45px, 130px); }
@@ -214,6 +245,7 @@ h3 { letter-spacing: -.025em; }
 .platform-icon--apple { scale: 1.18; }
 .network-visual {
   position: absolute;
+  z-index: 1;
   right: 0;
   bottom: 0;
   transform: translateY(12%);
