@@ -108,7 +108,8 @@ h3 { letter-spacing: -.025em; }
   inset: auto 0 0;
   height: clamp(105px, 14vw, 210px);
   background: linear-gradient(to bottom, #fff0, #ffffff40 34%, #ffffffc7 77%, #fff);
-  z-index: -2;
+  /* Restore the original foreground fade without moving the snowbank forward. */
+  z-index: 1;
   pointer-events: none;
 }
 
