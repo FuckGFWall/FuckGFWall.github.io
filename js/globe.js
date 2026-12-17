@@ -327,7 +327,7 @@ export function initNetworkGlobe() {
     const dt = previousTime === null ? 0 : Math.min(now - previousTime, 50);
     previousTime = now;
     elapsed += dt;
-    if (!drag) {
+    if (!drag || drag.waitingForSwipe) {
       // Integrate exponential decay so the glide is consistent across refresh rates.
       const decay = Math.exp(-dt / COAST_MS);
       const glide = COAST_MS * (1 - decay);
@@ -346,61 +346,127 @@ export function initNetworkGlobe() {
   surface.style.clipPath = `circle(${RADIUS / SIZE * 100}% at ${center}% ${center}%)`;
   visual.append(surface);
 
-  surface.addEventListener("pointerdown", (event) => {
-    if (drag || !event.isPrimary || event.button !== 0) return;
-    surface.setPointerCapture(event.pointerId);
-    surface.classList.add("is-dragging");
+  // Track touch separately: native vertical scrolling may cancel Pointer Events
+  // even while the finger is still moving horizontally across the globe.
+  const hasTouchEvents = "ontouchstart" in window;
+
+  function grab() {
     // Grab the current orientation even if the entrance is still in progress.
     longitude -= entranceOffset();
     elapsed = Math.max(elapsed, ENTRANCE_MS);
     spin = 0;
     tilt = 0;
-    drag = {
-      id: event.pointerId,
-      waitingForSwipe: event.pointerType === "touch",
-      x: event.clientX,
-      y: event.clientY,
-      time: event.timeStamp,
-      sensitivity: 1.6 * SIZE / (surface.clientWidth * RADIUS),
-    };
-  });
+    surface.classList.add("is-dragging");
+  }
 
-  surface.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== drag?.id) return;
+  function beginDrag(id, x, y, time, touch) {
+    if (drag) return;
+    drag = {
+      id, touch, x, y, time,
+      waitingForSwipe: touch,
+      sensitivity: 1.6 * SIZE / (Math.max(1, surface.clientWidth) * RADIUS),
+    };
+    if (!touch) grab();
+  }
+
+  function moveDrag(id, x, y, time, touch) {
+    if (!drag || id !== drag.id || touch !== drag.touch) return;
     if (drag.waitingForSwipe) {
-      // Let the browser claim a vertical scroll before changing the orientation.
-      const distance = Math.abs(event.clientX - drag.x);
-      if (distance < 4 || distance < Math.abs(event.clientY - drag.y)) return;
+      const horizontal = Math.abs(x - drag.x);
+      const vertical = Math.abs(y - drag.y);
+      // Ignore ordinary vertical scrolling but allow diagonal swipes to
+      // rotate the globe while the browser scrolls the page.
+      if (horizontal < 4 || horizontal < vertical * 0.35) return;
       drag.waitingForSwipe = false;
+      grab();
     }
-    const dx = (drag.x - event.clientX) * drag.sensitivity;
-    const dy = (event.clientY - drag.y) * drag.sensitivity;
-    const dt = Math.max(1, event.timeStamp - drag.time);
+    const dx = (drag.x - x) * drag.sensitivity;
+    const dy = (y - drag.y) * drag.sensitivity;
+    const dt = Math.max(1, time - drag.time);
     const weight = 1 - Math.exp(-dt / 50);
     rotate(dx, dy);
     spin += (dx / dt - spin) * weight;
     tilt += (dy / dt - tilt) * weight;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    drag.time = event.timeStamp;
+    drag.x = x;
+    drag.y = y;
+    drag.time = time;
     if (reduced) draw();
-  });
+  }
 
-  function release(event) {
-    if (event.pointerId !== drag?.id) return;
-    // A deliberate hold or an interrupted gesture should stop the throw.
-    const momentum = event.type === "pointerup" && !reduced
-      ? Math.exp(-(event.timeStamp - drag.time) / 65) : 0;
-    const limit = Math.max(1, Math.hypot(spin, tilt) / 0.0035);
-    spin *= momentum / limit;
-    tilt *= momentum / limit;
+  function releaseDrag(id, time, touch, stop = false) {
+    if (!drag || id !== drag.id || touch !== drag.touch) return;
+    if (!drag.waitingForSwipe) {
+      // A scroll takeover is not a deliberate stop. Keep the last measured
+      // velocity on cancellation, with the same hold decay and speed cap.
+      const momentum = !reduced && !stop
+        ? Math.exp(-Math.max(0, time - drag.time) / 65) : 0;
+      const limit = Math.max(1, Math.hypot(spin, tilt) / 0.0035);
+      spin *= momentum / limit;
+      tilt *= momentum / limit;
+    }
     drag = null;
     surface.classList.remove("is-dragging");
   }
 
-  surface.addEventListener("pointerup", release);
-  surface.addEventListener("pointercancel", release);
-  surface.addEventListener("lostpointercapture", release);
+  surface.addEventListener("pointerdown", (event) => {
+    if (drag || !event.isPrimary || event.button !== 0) return;
+    if (hasTouchEvents && event.pointerType === "touch") return;
+    surface.setPointerCapture(event.pointerId);
+    beginDrag(event.pointerId, event.clientX, event.clientY, event.timeStamp, event.pointerType === "touch");
+  });
+
+  surface.addEventListener("pointermove", (event) => {
+    if (hasTouchEvents && event.pointerType === "touch") return;
+    moveDrag(event.pointerId, event.clientX, event.clientY, event.timeStamp, event.pointerType === "touch");
+  });
+
+  function releasePointer(event) {
+    if (hasTouchEvents && event.pointerType === "touch") return;
+    releaseDrag(event.pointerId, event.timeStamp, event.pointerType === "touch");
+  }
+
+  surface.addEventListener("pointerup", releasePointer);
+  surface.addEventListener("pointercancel", releasePointer);
+  surface.addEventListener("lostpointercapture", releasePointer);
+
+  if (hasTouchEvents) {
+    const passive = { passive: true };
+    surface.addEventListener("touchstart", (event) => {
+      if (event.touches.length !== 1) {
+        if (drag?.touch) releaseDrag(drag.id, event.timeStamp, true, true);
+        return;
+      }
+      const touch = event.changedTouches[0];
+      if (touch) beginDrag(touch.identifier, touch.clientX, touch.clientY, event.timeStamp, true);
+    }, passive);
+
+    surface.addEventListener("touchmove", (event) => {
+      if (!drag?.touch) return;
+      if (event.touches.length !== 1) {
+        releaseDrag(drag.id, event.timeStamp, true, true);
+        return;
+      }
+      for (const touch of event.changedTouches) {
+        if (touch.identifier === drag.id) {
+          moveDrag(touch.identifier, touch.clientX, touch.clientY, event.timeStamp, true);
+          break;
+        }
+      }
+    }, passive);
+
+    function releaseTouch(event) {
+      if (!drag?.touch) return;
+      for (const touch of event.changedTouches) {
+        if (touch.identifier === drag.id) {
+          releaseDrag(touch.identifier, event.timeStamp, true);
+          break;
+        }
+      }
+    }
+
+    surface.addEventListener("touchend", releaseTouch, passive);
+    surface.addEventListener("touchcancel", releaseTouch, passive);
+  }
 
   function updatePlayback() {
     const playing = !canvas.hidden && visible && !reduced && !document.hidden;
