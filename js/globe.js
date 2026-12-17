@@ -1,9 +1,11 @@
 import { LAND_ROWS } from "./globe-land.js";
 
-// Only rasterize the upper-left quadrant plus room for the raised routes.
+// Rasterize a cropped globe, revealing more of the sphere on small screens.
 const SIZE = 270;
 const CENTER = 254;
 const RADIUS = 216;
+const MOBILE_CENTER = 220;
+const MOBILE_RADIUS = 194;
 const FULL_TURN = Math.PI * 2;
 const TO_RADIANS = Math.PI / 180;
 const AUTO_SPEED = FULL_TURN / 120000; // radians per millisecond
@@ -115,14 +117,18 @@ const grid = [
     Array.from({ length: 61 }, (_, i) => toSphere([longitude, i * 3 - 90]))),
 ];
 
-function paintBackdrop(context) {
-  const surface = context.createRadialGradient(92, 69, 0, 113, 96, 235);
+function paintBackdrop(context, center, radius) {
+  const ratio = radius / RADIUS;
+  const coord = (value) => center + (value - CENTER) * ratio;
+  const surface = context.createRadialGradient(
+    coord(92), coord(69), 0, coord(113), coord(96), 235 * ratio
+  );
   surface.addColorStop(0, "#ffac42");
   surface.addColorStop(0.45, "#ff7b1b");
   surface.addColorStop(1, "#e94409");
   context.fillStyle = surface;
   context.beginPath();
-  context.arc(CENTER, CENTER, RADIUS, 0, FULL_TURN);
+  context.arc(center, center, radius, 0, FULL_TURN);
   context.fill();
 }
 
@@ -135,14 +141,16 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
   const screen = { x: 0, y: 0, depth: 0 };
   let landColor;
   let strokeScale = 1;
+  let center = CENTER;
+  let radius = RADIUS;
 
   function project([x, y, z]) {
     const horizontal = x * longitudeCos - z * longitudeSin;
     const forward = x * longitudeSin + z * longitudeCos;
     const vertical = y * latitudeCos - forward * latitudeSin;
     screen.depth = y * latitudeSin + forward * latitudeCos;
-    screen.x = CENTER + RADIUS * (horizontal * TILT_COS - vertical * TILT_SIN);
-    screen.y = CENTER - RADIUS * (horizontal * TILT_SIN + vertical * TILT_COS);
+    screen.x = center + radius * (horizontal * TILT_COS - vertical * TILT_SIN);
+    screen.y = center - radius * (horizontal * TILT_SIN + vertical * TILT_COS);
   }
 
   function strokePath(points) {
@@ -267,7 +275,9 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
 
   return {
     render,
-    resize(width) {
+    resize(width, nextCenter, nextRadius) {
+      center = nextCenter;
+      radius = nextRadius;
       strokeScale = Math.max(1, 640 / width);
       const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       const pixels = Math.min(1800, Math.max(1, Math.round(width * pixelRatio)));
@@ -277,8 +287,8 @@ function createRenderer(canvas, context, backdrop, backdropContext) {
       backdropContext.setTransform(scale, 0, 0, scale, 0, 0);
       context.lineCap = "round";
       context.lineJoin = "round";
-      paintBackdrop(backdropContext);
-      landColor = context.createRadialGradient(CENTER, CENTER, 0, CENTER, CENTER, RADIUS);
+      paintBackdrop(backdropContext, center, radius);
+      landColor = context.createRadialGradient(center, center, 0, center, center, radius);
       landColor.addColorStop(0, "#fff2d5");
       landColor.addColorStop(0.8, "#ffdfaa");
       landColor.addColorStop(1, "#ffc377");
@@ -299,6 +309,8 @@ export function initNetworkGlobe() {
 
   const renderer = createRenderer(canvas, context, backdrop, backdropContext);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobileLayout = window.matchMedia("(max-width: 760px)");
+  let globeRadius = RADIUS;
   let visible = !("IntersectionObserver" in window);
   let frame = null;
   let previousTime = null;
@@ -342,8 +354,6 @@ export function initNetworkGlobe() {
   // Keep the hit area on the sphere, leaving the rest of the hero available to scroll.
   const surface = document.createElement("div");
   surface.className = "globe-drag";
-  const center = CENTER / SIZE * 100;
-  surface.style.clipPath = `circle(${RADIUS / SIZE * 100}% at ${center}% ${center}%)`;
   visual.append(surface);
 
   // Track touch separately: native vertical scrolling may cancel Pointer Events
@@ -364,7 +374,7 @@ export function initNetworkGlobe() {
     drag = {
       id, touch, x, y, time,
       waitingForSwipe: touch,
-      sensitivity: 1.6 * SIZE / (Math.max(1, surface.clientWidth) * RADIUS),
+      sensitivity: 1.6 * SIZE / (Math.max(1, surface.clientWidth) * globeRadius),
     };
     if (!touch) grab();
   }
@@ -481,7 +491,11 @@ export function initNetworkGlobe() {
   function resize() {
     const { width, height } = visual.getBoundingClientRect();
     if (!width || !height) return;
-    renderer.resize(width);
+    const center = mobileLayout.matches ? MOBILE_CENTER : CENTER;
+    globeRadius = mobileLayout.matches ? MOBILE_RADIUS : RADIUS;
+    const centerPercent = center / SIZE * 100;
+    surface.style.clipPath = `circle(${globeRadius / SIZE * 100}% at ${centerPercent}% ${centerPercent}%)`;
+    renderer.resize(width, center, globeRadius);
     draw();
     if (canvas.hidden) {
       canvas.hidden = false;
@@ -494,6 +508,7 @@ export function initNetworkGlobe() {
 
   if ("ResizeObserver" in window) new ResizeObserver(resize).observe(visual);
   else window.addEventListener("resize", resize);
+  mobileLayout.addEventListener("change", resize);
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
