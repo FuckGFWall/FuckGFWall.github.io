@@ -1,0 +1,40 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 210">
+  <defs>
+    <radialGradient id="silk" cx=".46" cy=".4" r=".61">
+      <stop stop-color="#ff7642"/>
+      <stop offset=".56" stop-color="#f33822"/>
+      <stop offset=".9" stop-color="#ca171d"/>
+      <stop offset="1" stop-color="#9f1022"/>
+    </radialGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#b95212"/>
+      <stop offset=".32" stop-color="#ffe783"/>
+      <stop offset=".59" stop-color="#ffbd37"/>
+      <stop offset="1" stop-color="#bf5913"/>
+    </linearGradient>
+    <g id="rim">
+      <rect x="29" y="-6" width="42" height="12" rx="4" fill="#9e1920"/>
+      <rect x="27" y="-3" width="46" height="6" rx="3" fill="url(#brass)"/>
+      <path d="M32 5h36" stroke="#ffc452" stroke-width="2"/>
+    </g>
+  </defs>
+  <path d="M50 0v148" stroke="#b02b1b" stroke-width="2.4"/>
+  <circle cx="50" cy="28" r="4" fill="#cc1a1b"/>
+  <circle cx="50" cy="35" r="2.8" fill="#eda22c"/>
+  <rect x="42" y="42" width="16" height="10" rx="4" fill="url(#brass)"/>
+  <ellipse cx="50" cy="87" rx="48" ry="38" fill="url(#silk)"/>
+  <g fill="none" stroke="#ffbe4c" stroke-width="1.5">
+    <ellipse cx="50" cy="87" rx="37" ry="38" opacity=".65"/>
+    <ellipse cx="50" cy="87" rx="24" ry="38" opacity=".82"/>
+    <path d="M10 70Q50 45 90 70M10 104Q50 129 90 104" opacity=".55"/>
+  </g>
+  <use xlink:href="#rim" y="50"/>
+  <use xlink:href="#rim" transform="translate(0 124) scale(1 -1)"/>
+  <!-- 福 in gold leaf -->
+  <path fill="none" stroke="#fff2a4" stroke-width="3.2" stroke-linejoin="round" d="M36 71l5 5m-8 4h10q-3 8-11 14m7-8v18m0-18 6 6m1-18h20m-18 5h16v7H48ZM47 91h18v11H47Zm9 0v11m-9-5.5h18"/>
+  <circle cx="50" cy="133" r="4" fill="url(#brass)"/>
+  <path d="M50 136l7 7-7 7-7-7Z" fill="#ffcb55" stroke="#c82015" stroke-width="3"/>
+  <path d="M45 154h10l4 48q-9 5-18 0Z" fill="#db211b"/>
+  <path d="M48 156l-3 47m5-47v48m2-48 3 47" stroke="#ff7a35" stroke-width="1.5"/>
+  <rect x="44" y="150" width="12" height="8" rx="3" fill="url(#brass)"/>
+</svg>

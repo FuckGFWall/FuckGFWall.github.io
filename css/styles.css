@@ -108,85 +108,76 @@ h3 { letter-spacing: -.025em; }
   inset: auto 0 0;
   height: clamp(105px, 14vw, 210px);
   background: linear-gradient(to bottom, #fff0, #ffffff40 34%, #ffffffc7 77%, #fff);
-  /* Restore the original foreground fade without moving the snowbank forward. */
   z-index: 1;
   pointer-events: none;
 }
 
-/* Christmas decorations */
-.site-header .site-logo { position: relative; }
-.site-header .site-logo::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: -8px;
-  top: -6px;
-  width: 33px;
-  height: 25px;
-  background: url("../assests/santa-hat.svg") center / contain no-repeat;
-  pointer-events: none;
-}
-
-.christmas-scene {
+/* Lunar New Year — keep the decorative layer behind the interactive globe. */
+.spring-scene {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: url("../assests/christmas-lights.svg") center top / 360px auto repeat-x;
 }
-.christmas-scene::before,
-.christmas-scene::after {
+.spring-lanterns {
+  position: absolute;
+  top: 0;
+  width: clamp(60px, 6.1vw, 98px);
+}
+.spring-lanterns--left { left: 4%; }
+.spring-lanterns--right { right: 4%; }
+.spring-lanterns::before,
+.spring-lanterns::after {
   content: "";
   position: absolute;
-  inset: -260px -45px 0 0;
-  background:
-    radial-gradient(circle at 16% 19%, #fffc 1.5px, transparent 2px),
-    radial-gradient(circle at 72% 42%, #fff9 2px, transparent 3px),
-    radial-gradient(circle at 43% 84%, #fffe 1px, transparent 2px),
-    radial-gradient(circle at 91% 96%, #fff9 1px, transparent 1.6px);
-  background-size: 230px 260px;
-  animation: snowfall 14s linear infinite;
+  width: 100%;
+  aspect-ratio: 10 / 21;
+  background: url("../assests/spring-lantern.svg") center / contain no-repeat;
+  transform-origin: top;
+  animation: lantern-sway 4.8s ease-in-out infinite alternate;
 }
-.christmas-scene::after {
-  background-size: 177px 130px;
-  opacity: .65;
-  animation-duration: 23s;
+.spring-lanterns::after {
+  width: 66%;
+  animation-duration: 3.7s;
+  animation-delay: -3s;
 }
-/* Accumulate on the existing white gradient, behind the interactive globe.
-   The finite animation stays at its final depth until a page reload. */
-.christmas-snowbank {
+.spring-lanterns--left::after { left: 113%; }
+.spring-lanterns--right::after { right: 113%; }
+.spring-lanterns--right::before { animation-delay: -2s; }
+@keyframes lantern-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+.spring-firework {
   position: absolute;
-  inset: auto -2% 0;
-  height: clamp(65px, 10vw, 125px);
-  transform: translateY(100%);
-  transform-origin: bottom;
-  background: linear-gradient(to bottom, #ffffff 0%, #fff 60%, #fdfdff 100%);
-  border-radius: 48% 52% 0 0 / 17px 21px 0 0;
-  box-shadow: 0 -4px 15px #ffffff80;
-  animation: snow-accumulate 240s linear forwards;
-  z-index: 1;
+  width: clamp(128px, 16vw, 270px);
+  aspect-ratio: 1;
+  background: url("../assests/spring-firework.svg") center / contain no-repeat;
+  animation: spring-burst 6.8s linear infinite;
 }
-.christmas-snowbank::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 24px;
-  background: #fff;
-  clip-path: polygon(0 65%, 5% 42%, 10% 28%, 15% 36%, 20% 63%, 25% 78%, 30% 59%, 35% 31%, 40% 22%, 45% 42%, 50% 66%, 55% 72%, 60% 52%, 65% 26%, 70% 18%, 75% 39%, 80% 63%, 85% 73%, 90% 48%, 95% 33%, 100% 53%, 100% 100%, 0 100%);
-  transform: translateY(-65%);
+.spring-firework--high { left: 34%; top: 1%; animation-delay: -1s; }
+.spring-firework--side { right: 0; top: 26%; width: min(13vw, 205px); animation-delay: -3.2s; }
+.spring-firework--low { left: 16%; bottom: 3%; width: min(12vw, 180px); animation-delay: -5.5s; }
+@keyframes spring-burst {
+  0% { transform: scale(.03); opacity: 0; animation-timing-function: ease-out; }
+  5% { transform: scale(.52); opacity: 1; animation-timing-function: ease-out; }
+  20% { transform: scale(.92); opacity: .9; }
+  38%, 100% { transform: translateY(12%) scale(1.12); opacity: 0; }
 }
-@keyframes snow-accumulate {
-  from { transform: translateY(125%); }
-  to { transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .christmas-snowbank { display: none; }
-}
-@keyframes snowfall {
-  50% { transform: translate(-45px, 130px); }
-  100% { transform: translateY(260px); }
+@media (min-width: 761px) and (max-width: 1050px) {
+  .spring-lanterns { width: 48px; }
+  .spring-scene + .hero-layout { padding-block-start: 104px; }
 }
 @media (max-width: 760px) {
-  .christmas-scene { background-size: 234px auto; }
+  .spring-lanterns--left { display: none; }
+  html:not(:lang(zh)) .spring-scene + .hero-layout { padding-block-start: clamp(80px, 23vw, 118px); }
+  .spring-lanterns--right { width: clamp(36px, 11vw, 56px); right: 5%; }
+  [dir="rtl"] .spring-lanterns--right { right: auto; left: 5%; }
+  [dir="rtl"] .spring-lanterns--right::after { right: auto; left: 113%; }
+  .spring-firework--high { width: 76px; left: 42%; top: -14px; }
+  .spring-firework--side { width: min(27vw, 150px); top: auto; bottom: min(62vw, 330px); }
+  .spring-firework--low { width: min(24vw, 136px); left: 0; bottom: min(45vw, 240px); }
 }
 
 .hero-layout {
